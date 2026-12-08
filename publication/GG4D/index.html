@@ -57,6 +57,14 @@
   .authors a,.authors span{color:#3d64b4;text-decoration:none;} .authors a:hover{text-decoration:underline;}
   .authors sup{font-size:13px;color:#4f5866;margin-left:1px;}
   .affil{font-size:18px;line-height:1.4;font-weight:500;color:#4f5866;margin-top:6px;}
+  /* paper link under the affiliations; .soon = not public yet (no href, muted) */
+  .links{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:22px;}
+  .link-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:9999px;background:var(--primary);color:#fff;font-family:var(--ui);font-size:16px;font-weight:600;line-height:1;text-decoration:none;transition:background .15s;}
+  .link-btn:hover{background:#3d64b4;}
+  .link-btn:focus-visible{outline:2px solid var(--focus-blue);outline-offset:3px;}
+  .link-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .link-btn.soon{background:var(--soft-stone);color:var(--slate);cursor:default;}
+  .link-btn.soon small{font-size:13px;font-weight:500;}
 
   .label{font-family:var(--mono);font-size:14px;line-height:1.4;letter-spacing:0.28px;text-transform:uppercase;color:var(--slate);}
   .label.coral{color:var(--coral);}
@@ -258,6 +266,10 @@
       <a href="https://www.scho.pe.kr/home" target="_blank" rel="noopener">Sunghyun Cho</a><sup>1</sup>
     </div>
     <div class="affil"><sup>1</sup>POSTECH &nbsp; <sup>2</sup>Samsung Electronics</div>
+    <div class="links">
+      <!-- arXiv 공개 후: class 에서 soon 을 빼고 href="https://arxiv.org/abs/XXXX.XXXXX" 를 넣고 <small> 을 지운다 -->
+      <a class="link-btn soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper <small>(coming soon)</small></a>
+    </div>
   </header>
 
   <!-- ===== TL;DR ===== -->
