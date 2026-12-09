@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import LetterGlitch from '@/components/LetterGlitch/LetterGlitch'
 import { GlassButton, GlassCard, type GlassOptics } from '@/components/liquid-glass'
 
 type Pub = {
@@ -136,7 +137,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Info({ title, lines }: { title: string; lines: string[] }) {
   return (
-    <GlassCard optics={PLAIN} className="relative rounded-[22px] px-[22px] py-[18px]">
+    <GlassCard live optics={PLAIN} className="relative rounded-[22px] px-[22px] py-[18px]">
       <div className="text-sm font-semibold">{title}</div>
       {lines.map((line) => (
         <div key={line} className="text-[13px] text-[#a9b4c4]">
@@ -161,7 +162,7 @@ function Venue({ pub }: { pub: Pub }) {
 
 function Publication({ pub }: { pub: Pub }) {
   return (
-    <GlassCard optics={pub.first ? BLUE : PLAIN} className="relative flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
+    <GlassCard live optics={pub.first ? BLUE : PLAIN} className="relative flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
       <img
         src={pub.image}
         alt={pub.alt}
@@ -197,8 +198,11 @@ function Publication({ pub }: { pub: Pub }) {
 export default function App() {
   return (
     <>
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+        <LetterGlitch glitchColors={['#9be6ff', '#3d5cff']} baseColor="#6f8cff" backgroundColor="#000000" />
+      </div>
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-start gap-x-10 gap-y-9 px-6 pt-8 pb-14 text-[15px] leading-[1.6]">
-        <GlassCard optics={PLAIN} className="relative flex max-w-[320px] flex-[1_1_250px] flex-col gap-[18px] rounded-[32px] p-[22px] min-[860px]:sticky min-[860px]:top-6">
+        <GlassCard live optics={PLAIN} className="relative flex max-w-[320px] flex-[1_1_250px] flex-col gap-[18px] rounded-[32px] p-[22px] min-[860px]:sticky min-[860px]:top-6">
           <img src="/assets/4ad99913.jpg" alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
           <div className="flex flex-col gap-1">
             <h1 className="mb-1.5 font-serif text-[31px] leading-[1.1] tracking-[-0.6px]">Daeyeon Kim</h1>
@@ -230,7 +234,7 @@ export default function App() {
         <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-11 pt-3.5">
           <section className="flex flex-col gap-3.5">
             <H2>About</H2>
-            <GlassCard optics={PLAIN} className="relative rounded-[22px] px-[22px] py-[18px] text-base leading-[1.75] text-[#e6ebf3]">
+            <GlassCard live optics={PLAIN} className="relative rounded-[22px] px-[22px] py-[18px] text-base leading-[1.75] text-[#e6ebf3]">
               I am an M.S. student at{' '}
               <a className="link" href="https://cg.postech.ac.kr/">
                 POSTECH Computer Graphics Lab
