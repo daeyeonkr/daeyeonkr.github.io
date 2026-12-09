@@ -236,7 +236,7 @@ export default function App() {
           <div className="flex flex-col gap-2.5">
             <div className="text-[11px] font-semibold tracking-[1.6px] text-[#8b97a8]">CONTACT</div>
             <div className="text-[13px] break-all text-[#a9b4c4]">dkim011006 [at] postech.ac.kr</div>
-            <GlassButton asChild className="mt-1 w-10 self-start !px-0">
+            <GlassButton asChild material="tinted" className="mt-1 w-10 self-start bg-[#0a55c4] !px-0 text-white">
               <a href="https://www.linkedin.com/in/daeyeon-kim-879247331" aria-label="LinkedIn">
                 <svg viewBox="0 0 24 24" aria-hidden fill="currentColor">
                   <path d="M4.980 3.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM3 9.750h4V21H3zM9.500 9.750h3.800v1.600c.600-1.100 2-1.900 3.700-1.900 3.300 0 4 2.100 4 5V21h-4v-5.700c0-1.400-.300-2.500-1.700-2.500s-1.800 1-1.800 2.500V21h-4z" />
