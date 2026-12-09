@@ -138,10 +138,11 @@ function H2({ children }: { children: ReactNode }) {
     <h2 className="flex items-center gap-3 font-serif text-[25px] font-medium tracking-[-0.3px]">
       <span
         aria-hidden
-        className="h-[22px] w-[5px] rounded-full"
+        className="h-[28px] w-[9px] rounded-full"
         style={{
-          background: 'linear-gradient(180deg, #f4f6f9 0%, #b9c0ca 22%, #6d7480 46%, #e3e7ec 58%, #9aa1ac 78%, #4a505a 100%)',
-          boxShadow: 'inset 1px 0 0 rgba(255,255,255,0.55), inset -1px 0 0 rgba(0,0,0,0.35)',
+          background:
+            'linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 30%, rgba(0,0,0,0.25) 55%, rgba(255,255,255,0.3) 72%, rgba(0,0,0,0.4) 100%), linear-gradient(90deg, #5a606a 0%, #f6f8fa 30%, #c3c9d1 48%, #6f7682 72%, #3c4149 100%)',
+          boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.35), 0 1px 3px rgba(0,0,0,0.6)',
         }}
       />
       {children}
