@@ -187,7 +187,7 @@ function Publication({ pub }: { pub: Pub }) {
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 self-stretch">
         <Venue pub={pub} />
         <div className="my-auto flex flex-col gap-2">
-          <h3 className="font-serif text-[21px] leading-[1.3] tracking-[-0.2px]">{pub.title}</h3>
+          <h3 className="font-serif text-[21px] font-medium leading-[1.3] tracking-[-0.2px]">{pub.title}</h3>
           <p className={`text-[13.5px] ${pub.first ? 'text-[#d3d9e3]' : 'text-[#a9b4c4]'}`}>
             {pub.authors.map((author, i) => (
               <span key={author}>
