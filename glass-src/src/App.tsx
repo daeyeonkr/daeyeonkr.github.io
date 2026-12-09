@@ -166,17 +166,9 @@ function Info({ title, lines }: { title: string; lines: string[] }) {
 function Venue({ pub }: { pub: Pub }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span
-        className="relative inline-flex min-h-[21px] min-w-[34px] items-center justify-center overflow-hidden rounded-full px-3 py-1 text-[11px] leading-none font-semibold tracking-[0.8px] text-black uppercase"
-        style={{
-          background: 'linear-gradient(180deg, rgba(255,176,72,0.92) 0%, rgba(255,128,26,0.86) 48%, rgba(232,62,20,0.92) 100%)',
-          boxShadow:
-            'inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -1px 0 rgba(120,20,0,0.45), inset 0 0 0 1px rgba(255,214,160,0.35), inset 0 -6px 8px -4px rgba(255,220,150,0.55)',
-        }}
-      >
-        <span aria-hidden className="pointer-events-none absolute inset-x-[3px] top-[1px] h-[45%] rounded-full" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.04))' }} />
-        <span className="relative">{pub.venue ?? ''}</span>
-      </span>
+      <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none min-w-[44px] cursor-default bg-[#ff8a1f] text-black">
+        <span>{pub.venue ?? ''}</span>
+      </GlassButton>
       {pub.award && <span className="text-xs font-semibold text-[#8fe4ff]">★ {pub.award}</span>}
     </div>
   )
