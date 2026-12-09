@@ -92,6 +92,8 @@ const pubs: Pub[] = [
 
 // First-author cards are silver glass , the rest neutral dark glass.
 const SILVER: GlassOptics = { dark: { tintColor: '#666c78', tint: 0.22, borderColor: '#ffffff', borderAlpha: 0.8 } }
+// The mark before a section title: real glass, clearer than the cards, over its own small light (.mark-light).
+const MARK: GlassOptics = { dark: { tintColor: '#20242c', tint: 0.1, borderColor: '#ffffff', borderAlpha: 0.75 } }
 const PLAIN: GlassOptics = { dark: { tintColor: '#12151d', tint: 0.74, borderAlpha: 0.28 } }
 
 const icons: Record<string, ReactNode> = {
@@ -136,7 +138,12 @@ function Pane({ children, optics, radius, outer = '', className = '', ownLight =
 function H2({ children }: { children: ReactNode }) {
   return (
     <h2 className="flex items-center gap-3 font-serif text-[25px] font-medium tracking-[-0.3px]">
-      <span aria-hidden className="section-mark" />
+      <span aria-hidden className="relative block h-[28px] w-[11px] flex-none">
+        <span className="mark-light" />
+        <GlassCard live optics={MARK} className="h-full w-full" style={{ borderRadius: 6 }}>
+          {null}
+        </GlassCard>
+      </span>
       {children}
     </h2>
   )
