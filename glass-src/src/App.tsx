@@ -212,7 +212,7 @@ function Publication({ pub }: { pub: Pub }) {
   )
 }
 
-// The address is written "[at]" on the page; pressing it, or the mail button, copies the real one.
+// The address is not written on the page; the mail button copies it.
 function Contact() {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -234,10 +234,7 @@ function Contact() {
   }
   return (
     <>
-      <button type="button" onClick={copy} title="Copy email address" className="cursor-pointer self-start text-left text-[13px] break-all text-[#a9b4c4] transition-colors hover:text-white">
-        {copied ? <span className="text-[#8fe4ff]">Copied to clipboard</span> : 'dkim011006 [at] postech.ac.kr'}
-      </button>
-      <div className="mt-1 flex gap-2">
+      <div className="mt-1 flex items-center gap-2">
         <GlassButton onClick={copy} aria-label="Copy email address" title="Copy email address" className="w-10 !px-0">
           {copied ? (
             <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -257,6 +254,9 @@ function Contact() {
                   </svg>
                 </a>
               </GlassButton>
+        <span aria-live="polite" className={`ml-1 text-xs text-[#8fe4ff] transition-opacity duration-200 ${copied ? 'opacity-100' : 'opacity-0'}`}>
+          Email copied
+        </span>
       </div>
     </>
   )
