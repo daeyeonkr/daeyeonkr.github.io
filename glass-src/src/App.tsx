@@ -138,7 +138,7 @@ function Pane({ children, optics, radius, outer = '', className = '', ownLight =
 function H2({ children }: { children: ReactNode }) {
   return (
     <h2 className="flex items-center gap-3 font-serif text-[25px] font-medium tracking-[-0.3px]">
-      <span aria-hidden className="relative block h-[28px] w-[11px] flex-none">
+      <span aria-hidden className="relative block h-[28px] w-[11px] flex-none -translate-y-[4px]">
         <span className="mark-light" />
         <GlassCard live optics={MARK} className="h-full w-full" style={{ borderRadius: 6 }}>
           {null}
