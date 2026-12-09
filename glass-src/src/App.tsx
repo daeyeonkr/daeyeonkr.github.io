@@ -91,9 +91,9 @@ const pubs: Pub[] = [
   },
 ]
 
-// First-author cards are blue glass, the rest neutral dark glass.
-const BLUE: GlassOptics = { dark: { tintColor: '#2338d6', tint: 0.5, borderColor: '#bfe9ff', borderAlpha: 0.6 } }
-const PLAIN: GlassOptics = { dark: { tintColor: '#1b2133', tint: 0.58, borderAlpha: 0.28 } }
+// First-author cards are silver glass , the rest neutral dark glass.
+const SILVER: GlassOptics = { dark: { tintColor: '#474e5b', tint: 0.36, borderColor: '#ffffff', borderAlpha: 0.7 } }
+const PLAIN: GlassOptics = { dark: { tintColor: '#12151d', tint: 0.74, borderAlpha: 0.28 } }
 
 const icons: Record<string, ReactNode> = {
   Paper: (
@@ -178,7 +178,7 @@ function Venue({ pub }: { pub: Pub }) {
 
 function Publication({ pub }: { pub: Pub }) {
   return (
-    <Pane optics={pub.first ? BLUE : PLAIN} radius={28} className="flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
+    <Pane optics={pub.first ? SILVER : PLAIN} radius={28} className="flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
       <img
         src={pub.image}
         alt={pub.alt}

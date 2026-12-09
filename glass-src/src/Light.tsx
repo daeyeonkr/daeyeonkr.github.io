@@ -32,7 +32,7 @@ export function Light() {
   }, [])
   return (
     <div ref={ref} aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ clipPath: 'path("M0,0Z")' }}>
-      <LiquidChrome color="#1b2d63" exposure={0.42} roughness={0.7} speed={0.1} amplitude={0.2} />
+      <LiquidChrome color="#8a94a6" exposure={0.6} roughness={0.5} speed={0.1} amplitude={0.2} />
     </div>
   )
 }
