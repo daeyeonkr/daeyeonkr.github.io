@@ -2,6 +2,11 @@ import type { ReactNode } from 'react'
 
 import { GlassButton, GlassCard, type GlassOptics } from '@/components/liquid-glass'
 
+import { Light } from './Light'
+
+// Where the pictures are served from: the site's own /assets/, unless a build says otherwise.
+const IMG: string = import.meta.env.VITE_IMG ?? '/assets/'
+
 type Pub = {
   image: string
   alt: string
@@ -20,7 +25,7 @@ const ME = 'Daeyeon Kim'
 
 const pubs: Pub[] = [
   {
-    image: '/assets/gg4d-thumb.png',
+    image: IMG + 'gg4d-thumb.png',
     alt: 'GG4D teaser',
     venue: 'arXiv',
     title: 'GG4D: Geometry-Guided Dynamic Novel-View Synthesis',
@@ -32,7 +37,7 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: '/assets/ravis-fig3.png',
+    image: IMG + 'ravis-fig3.png',
     alt: 'RaViS teaser',
     fit: 'contain',
     title: 'Raster-Free View Synthesis with Point-Anchored Geometric Embeddings',
@@ -46,7 +51,7 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: '/assets/71dd1820.png',
+    image: IMG + '71dd1820.png',
     alt: 'REON-NVS teaser',
     fit: 'contain',
     venue: 'ECCV 2026',
@@ -60,7 +65,7 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: '/assets/66bd10c2.png',
+    image: IMG + '66bd10c2.png',
     alt: 'DEBIR pipeline',
     position: '0 50%',
     venue: 'CVPR 2026',
@@ -74,7 +79,7 @@ const pubs: Pub[] = [
     first: false,
   },
   {
-    image: '/assets/cd6cf572.png',
+    image: IMG + 'cd6cf572.png',
     alt: 'ISP positional encoding teaser',
     venue: 'KCGS 2024',
     award: 'Undergraduate Outstanding Paper Award',
@@ -116,6 +121,18 @@ const icons: Record<string, ReactNode> = {
   ),
 }
 
+
+// A card of glass. `data-pane` (its corner radius in px) is what Light cuts its picture to.
+function Pane({ children, optics, radius, outer = '', className = '' }: { children: ReactNode; optics: GlassOptics; radius: number; outer?: string; className?: string }) {
+  return (
+    <div data-pane={radius} className={`relative ${outer}`}>
+      <GlassCard live optics={optics} className={className} style={{ borderRadius: radius }}>
+        {children}
+      </GlassCard>
+    </div>
+  )
+}
+
 function H2({ children }: { children: ReactNode }) {
   return (
     <h2 className="flex items-center gap-3 font-serif text-[25px] font-medium tracking-[-0.3px]">
@@ -136,14 +153,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Info({ title, lines }: { title: string; lines: string[] }) {
   return (
-    <GlassCard optics={PLAIN} className="relative rounded-[22px] px-[22px] py-[18px]">
+    <Pane optics={PLAIN} radius={22} className="px-[22px] py-[18px]">
       <div className="text-sm font-semibold">{title}</div>
       {lines.map((line) => (
         <div key={line} className="text-[13px] text-[#a9b4c4]">
           {line}
         </div>
       ))}
-    </GlassCard>
+    </Pane>
   )
 }
 
@@ -161,7 +178,7 @@ function Venue({ pub }: { pub: Pub }) {
 
 function Publication({ pub }: { pub: Pub }) {
   return (
-    <GlassCard optics={pub.first ? BLUE : PLAIN} className="relative flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
+    <Pane optics={pub.first ? BLUE : PLAIN} radius={28} className="flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
       <img
         src={pub.image}
         alt={pub.alt}
@@ -190,16 +207,17 @@ function Publication({ pub }: { pub: Pub }) {
           </div>
         )}
       </div>
-    </GlassCard>
+    </Pane>
   )
 }
 
 export default function App() {
   return (
     <>
+      <Light />
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-start gap-x-10 gap-y-9 px-6 pt-8 pb-14 text-[15px] leading-[1.6]">
-        <GlassCard optics={PLAIN} className="relative flex max-w-[320px] flex-[1_1_250px] flex-col gap-[18px] rounded-[32px] p-[22px] min-[860px]:sticky min-[860px]:top-6">
-          <img src="/assets/4ad99913.jpg" alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
+        <Pane optics={PLAIN} radius={32} outer="max-w-[320px] flex-[1_1_250px] min-[860px]:sticky min-[860px]:top-6" className="flex flex-col gap-[18px] p-[22px]">
+          <img src={IMG + '4ad99913.jpg'} alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
           <div className="flex flex-col gap-1">
             <h1 className="mb-1.5 font-serif text-[31px] leading-[1.1] tracking-[-0.6px]">Daeyeon Kim</h1>
             <div className="text-[13px] font-medium">M.S. Student</div>
@@ -225,12 +243,12 @@ export default function App() {
               </a>
             </GlassButton>
           </div>
-        </GlassCard>
+        </Pane>
 
         <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-11 pt-3.5">
           <section className="flex flex-col gap-3.5">
             <H2>About</H2>
-            <GlassCard optics={PLAIN} className="relative rounded-[22px] px-[22px] py-[18px] text-base leading-[1.75] text-[#e6ebf3]">
+            <Pane optics={PLAIN} radius={22} className="px-[22px] py-[18px] text-base leading-[1.75] text-[#e6ebf3]">
               I am an M.S. student at{' '}
               <a className="link" href="https://cg.postech.ac.kr/">
                 POSTECH Computer Graphics Lab
@@ -240,7 +258,7 @@ export default function App() {
                 Prof. Sunghyun Cho
               </a>
               . I'm interested in novel view synthesis, image processing, and 3D reconstruction.
-            </GlassCard>
+            </Pane>
           </section>
           <Section title="Publications">
             <div className="flex flex-col gap-[18px]">
