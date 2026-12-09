@@ -25,7 +25,7 @@ const ME = 'Daeyeon Kim'
 
 const pubs: Pub[] = [
   {
-    image: IMG + 'gg4d-thumb.png',
+    image: IMG + 'gg4d-thumb-sm.webp',
     alt: 'GG4D teaser',
     venue: 'arXiv',
     title: 'GG4D: Geometry-Guided Dynamic Novel-View Synthesis',
@@ -37,7 +37,7 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: IMG + 'ravis-fig3.png',
+    image: IMG + 'ravis-fig3-sm.webp',
     alt: 'RaViS teaser',
     fit: 'contain',
     title: 'Raster-Free View Synthesis with Point-Anchored Geometric Embeddings',
@@ -51,7 +51,7 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: IMG + '71dd1820.png',
+    image: IMG + '71dd1820-sm.webp',
     alt: 'REON-NVS teaser',
     fit: 'contain',
     venue: 'ECCV 2026',
@@ -65,7 +65,7 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: IMG + '66bd10c2.png',
+    image: IMG + '66bd10c2-sm.webp',
     alt: 'DEBIR pipeline',
     position: '0 50%',
     venue: 'CVPR 2026',
@@ -79,7 +79,7 @@ const pubs: Pub[] = [
     first: false,
   },
   {
-    image: IMG + 'cd6cf572.png',
+    image: IMG + 'cd6cf572-sm.webp',
     alt: 'ISP positional encoding teaser',
     venue: 'KCGS 2024',
     award: 'Undergraduate Outstanding Paper Award',
@@ -275,7 +275,7 @@ export default function App() {
       <Light />
       <div className="mx-auto flex max-w-[1330px] flex-wrap items-start gap-x-10 gap-y-9 px-6 pt-8 pb-14 text-[15px] leading-[1.6]">
         <Pane ownLight optics={PLAIN} radius={32} outer="max-w-[320px] flex-[1_1_280px] min-[860px]:sticky min-[860px]:top-6" className="flex flex-col gap-[18px] p-[22px]">
-          <img src={IMG + '4ad99913.jpg'} alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
+          <img src={IMG + '4ad99913-sm.webp'} alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
           <div className="flex flex-col gap-1">
             <h1 className="mb-1.5 font-serif text-[31px] leading-[1.1] tracking-[-0.6px]">Daeyeon Kim</h1>
             <div className="text-[13px] font-medium">M.S. Student</div>
