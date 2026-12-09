@@ -85,8 +85,7 @@ const pubs: Pub[] = [
     award: 'Undergraduate Outstanding Paper Award',
     title: 'Enhancing a Neural-Network-based ISP Model through Positional Encoding',
     authors: ['Daeyeon Kim', 'Woohyeok Kim', 'Sunghyun Cho'],
-    note: 'Journal of the Korea Computer Graphics Society, vol. 30, no. 3',
-    links: [],
+    links: [{ label: 'Paper', href: 'http://journal.cg-korea.org/archive/view_article?pid=jkcgs-30-3-81' }],
     first: true,
   },
 ]
@@ -126,7 +125,7 @@ const icons: Record<string, ReactNode> = {
 function Pane({ children, optics, radius, outer = '', className = '' }: { children: ReactNode; optics: GlassOptics; radius: number; outer?: string; className?: string }) {
   return (
     <div data-pane={radius} className={`relative ${outer}`}>
-      <GlassCard live optics={optics} className={className} style={{ borderRadius: radius }}>
+      <GlassCard live optics={optics} className={`h-full ${className}`} style={{ borderRadius: radius }}>
         {children}
       </GlassCard>
     </div>
@@ -261,7 +260,7 @@ export default function App() {
             </Pane>
           </section>
           <Section title="Publications">
-            <div className="flex flex-col gap-[18px]">
+            <div className="grid auto-rows-fr gap-[18px]">
               {pubs.map((pub) => (
                 <Publication key={pub.title} pub={pub} />
               ))}
