@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { GlassButton, GlassCard, type GlassOptics } from '@/components/liquid-glass'
 
@@ -212,6 +212,56 @@ function Publication({ pub }: { pub: Pub }) {
   )
 }
 
+// The address is written "[at]" on the page; pressing it, or the mail button, copies the real one.
+function Contact() {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    const address = ['dkim011006', 'postech.ac.kr'].join('@')
+    try {
+      await navigator.clipboard.writeText(address)
+    } catch {
+      // No clipboard permission (an embedded frame, an old browser): the old way.
+      const area = document.createElement('textarea')
+      area.value = address
+      area.style.cssText = 'position:fixed;opacity:0'
+      document.body.append(area)
+      area.select()
+      document.execCommand('copy')
+      area.remove()
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1600)
+  }
+  return (
+    <>
+      <button type="button" onClick={copy} title="Copy email address" className="cursor-pointer self-start text-left text-[13px] break-all text-[#a9b4c4] transition-colors hover:text-white">
+        {copied ? <span className="text-[#8fe4ff]">Copied to clipboard</span> : 'dkim011006 [at] postech.ac.kr'}
+      </button>
+      <div className="mt-1 flex gap-2">
+        <GlassButton onClick={copy} aria-label="Copy email address" title="Copy email address" className="w-10 !px-0">
+          {copied ? (
+            <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12.500l4.500 4.500L19 7.500" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2.500" />
+              <path d="M3.500 7l8.500 6 8.500-6" />
+            </svg>
+          )}
+        </GlassButton>
+              <GlassButton asChild material="tinted" className="w-10 bg-[#0a55c4] !px-0 text-white">
+                <a href="https://www.linkedin.com/in/daeyeon-kim-879247331" aria-label="LinkedIn">
+                  <svg viewBox="0 0 24 24" aria-hidden fill="currentColor">
+                    <path d="M4.980 3.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM3 9.750h4V21H3zM9.500 9.750h3.800v1.600c.600-1.100 2-1.900 3.700-1.900 3.300 0 4 2.100 4 5V21h-4v-5.700c0-1.400-.300-2.500-1.700-2.500s-1.800 1-1.800 2.500V21h-4z" />
+                  </svg>
+                </a>
+              </GlassButton>
+      </div>
+    </>
+  )
+}
+
 export default function App() {
   return (
     <div className="relative">
@@ -235,14 +285,7 @@ export default function App() {
           <div aria-hidden className="h-px bg-linear-to-r from-white/0 via-white/20 to-white/0" />
           <div className="flex flex-col gap-2.5">
             <div className="text-[11px] font-semibold tracking-[1.6px] text-[#8b97a8]">CONTACT</div>
-            <div className="text-[13px] break-all text-[#a9b4c4]">dkim011006 [at] postech.ac.kr</div>
-            <GlassButton asChild material="tinted" className="mt-1 w-10 self-start bg-[#0a55c4] !px-0 text-white">
-              <a href="https://www.linkedin.com/in/daeyeon-kim-879247331" aria-label="LinkedIn">
-                <svg viewBox="0 0 24 24" aria-hidden fill="currentColor">
-                  <path d="M4.980 3.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM3 9.750h4V21H3zM9.500 9.750h3.800v1.600c.600-1.100 2-1.900 3.700-1.900 3.300 0 4 2.100 4 5V21h-4v-5.700c0-1.400-.300-2.500-1.700-2.500s-1.800 1-1.800 2.500V21h-4z" />
-                </svg>
-              </a>
-            </GlassButton>
+            <Contact />
           </div>
         </Pane>
 
