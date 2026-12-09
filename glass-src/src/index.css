@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Newsreader', Georgia, serif;
+}
+
+@layer base {
+  body {
+    background: #000;
+    color: #f2f5f9;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a.link {
+    color: #6cc4ff;
+    font-weight: 600;
+  }
+  a.link:hover {
+    color: #b9e6ff;
+    text-decoration: underline;
+  }
+}
