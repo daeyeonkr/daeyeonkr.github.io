@@ -187,7 +187,7 @@ function Publication({ pub }: { pub: Pub }) {
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 self-stretch">
         <Venue pub={pub} />
         <div className="my-auto flex flex-col gap-2">
-          <h3 className="font-serif text-[21px] font-medium leading-[1.3] tracking-[-0.2px]">{pub.title}</h3>
+          <h3 className="font-serif text-[21px] font-semibold leading-[1.3] tracking-[-0.2px]">{pub.title}</h3>
           <p className={`text-[13.5px] ${pub.first ? 'text-[#d3d9e3]' : 'text-[#a9b4c4]'}`}>
             {pub.authors.map((author, i) => (
               <span key={author}>
@@ -216,7 +216,7 @@ export default function App() {
   return (
     <div className="relative">
       <Light />
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-start gap-x-10 gap-y-9 px-6 pt-8 pb-14 text-[15px] leading-[1.6]">
+      <div className="mx-auto flex max-w-[1300px] flex-wrap items-start gap-x-10 gap-y-9 px-6 pt-8 pb-14 text-[15px] leading-[1.6]">
         <Pane ownLight optics={PLAIN} radius={32} outer="max-w-[320px] flex-[1_1_250px] min-[860px]:sticky min-[860px]:top-6" className="flex flex-col gap-[18px] p-[22px]">
           <img src={IMG + '4ad99913.jpg'} alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
           <div className="flex flex-col gap-1">
