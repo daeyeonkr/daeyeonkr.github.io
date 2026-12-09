@@ -91,7 +91,7 @@ const pubs: Pub[] = [
 ]
 
 // First-author cards are silver glass , the rest neutral dark glass.
-const WHITE: GlassOptics = { dark: { tintColor: '#ffffff', tint: 0.8, borderColor: '#ffffff', borderAlpha: 0.9 } }
+const SILVER: GlassOptics = { dark: { tintColor: '#666c78', tint: 0.22, borderColor: '#ffffff', borderAlpha: 0.8 } }
 const PLAIN: GlassOptics = { dark: { tintColor: '#12151d', tint: 0.74, borderAlpha: 0.28 } }
 
 const icons: Record<string, ReactNode> = {
@@ -170,14 +170,14 @@ function Venue({ pub }: { pub: Pub }) {
       <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none min-w-[44px] cursor-default bg-[#ff8a1f] text-black">
         <span>{pub.venue ?? ''}</span>
       </GlassButton>
-      {pub.award && <span className={`text-xs font-semibold ${pub.first ? 'text-[#c2410c]' : 'text-[#8fe4ff]'}`}>★ {pub.award}</span>}
+      {pub.award && <span className="text-xs font-semibold text-[#8fe4ff]">★ {pub.award}</span>}
     </div>
   )
 }
 
 function Publication({ pub }: { pub: Pub }) {
   return (
-    <Pane optics={pub.first ? WHITE : PLAIN} radius={28} className="flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
+    <Pane optics={pub.first ? SILVER : PLAIN} radius={28} className="flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
       <img
         src={pub.image}
         alt={pub.alt}
@@ -187,16 +187,16 @@ function Publication({ pub }: { pub: Pub }) {
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 self-stretch">
         <Venue pub={pub} />
         <div className="my-auto flex flex-col gap-2">
-          <h3 className={`font-serif text-[21px] leading-[1.3] tracking-[-0.2px] ${pub.first ? 'text-[#101318]' : ''}`}>{pub.title}</h3>
-          <p className={`text-[13.5px] ${pub.first ? 'text-[#4a515d]' : 'text-[#a9b4c4]'}`}>
+          <h3 className="font-serif text-[21px] leading-[1.3] tracking-[-0.2px]">{pub.title}</h3>
+          <p className={`text-[13.5px] ${pub.first ? 'text-[#d3d9e3]' : 'text-[#a9b4c4]'}`}>
             {pub.authors.map((author, i) => (
               <span key={author}>
                 {i > 0 && ', '}
-                {author.replace('*', '') === ME ? <strong className={`font-semibold ${pub.first ? 'text-black' : 'text-white'}`}>{author}</strong> : author}
+                {author.replace('*', '') === ME ? <strong className="font-semibold text-white">{author}</strong> : author}
               </span>
             ))}
           </p>
-          {pub.note && <p className={`text-xs ${pub.first ? 'text-[#5b6370]' : 'text-[#8b97a8]'}`}>{pub.note}</p>}
+          {pub.note && <p className={`text-xs ${pub.first ? 'text-[#bcc4d0]' : 'text-[#8b97a8]'}`}>{pub.note}</p>}
         </div>
         {pub.links.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-1">
