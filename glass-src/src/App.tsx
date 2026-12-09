@@ -92,12 +92,12 @@ const pubs: Pub[] = [
 ]
 
 // First-author cards are blue glass, the rest neutral dark glass.
-const BLUE: GlassOptics = { borderWidth: 1.5, dark: { tintColor: '#2338d6', tint: 0.5, borderColor: '#c9eeff', borderAlpha: 0.95 } }
-const PLAIN: GlassOptics = { borderWidth: 1.2, dark: { tintColor: '#1b2133', tint: 0.58, borderColor: '#ffffff', borderAlpha: 0.5 } }
+const BLUE: GlassOptics = { dark: { tintColor: '#2338d6', tint: 0.5, borderAlpha: 0, outlineAlpha: 0 } }
+const PLAIN: GlassOptics = { dark: { tintColor: '#1b2133', tint: 0.58, borderAlpha: 0, outlineAlpha: 0 } }
 // A glow around each card, so it stands off the black page (the glass itself draws no shadow here).
 const GLOW = {
-  blue: '0 0 0 1px rgba(120, 190, 255, 0.25), 0 0 44px rgba(50, 90, 255, 0.42), 0 18px 60px rgba(30, 50, 220, 0.35)',
-  plain: '0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 36px rgba(90, 120, 200, 0.16)',
+  blue: '0 0 44px rgba(50, 90, 255, 0.42), 0 18px 60px rgba(30, 50, 220, 0.35)',
+  plain: '0 0 36px rgba(90, 120, 200, 0.16)',
 }
 
 const icons: Record<string, ReactNode> = {
