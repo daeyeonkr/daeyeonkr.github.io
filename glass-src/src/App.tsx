@@ -164,7 +164,7 @@ function Info({ title, lines }: { title: string; lines: string[] }) {
 }
 
 function Venue({ pub }: { pub: Pub }) {
-  const look = pub.first ? 'bg-linear-to-b from-[#ff9a1f] to-[#ee471c] text-white' : 'text-[#9aa1ad] ring-1 ring-inset ring-white/25'
+  const look = pub.first ? 'bg-linear-to-b from-[#ff9a1f] to-[#ee471c] text-black' : 'text-[#9aa1ad] ring-1 ring-inset ring-white/25'
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <span className={`inline-flex min-h-[19px] min-w-[34px] items-center justify-center rounded-full px-3 py-1 text-[11px] leading-none font-semibold tracking-[0.8px] uppercase ${look}`}>
