@@ -5,7 +5,7 @@ import LiquidChrome from '@/components/LiquidChrome/LiquidChrome'
 // The moving light lives only behind the glass. One picture as tall as the page scrolls with it and is cut
 // to the shapes of the cards (every `data-pane` element), so the page around them stays black and the
 // light inside a card travels with the card. A card that sticks while the page scrolls carries its own light.
-const CHROME = { interactive: false, color: '#1d4fd0', exposure: 0.38, roughness: 0.75, speed: 0.045, amplitude: 0.14, frequencyX: 2.2, frequencyY: 2.2, detail: 3 } as const
+const CHROME = { interactive: false, color: '#5a6373', exposure: 0.38, roughness: 0.75, speed: 0.045, amplitude: 0.14, frequencyX: 2.2, frequencyY: 2.2, detail: 3 } as const
 
 /** The light of one card alone: fills its positioned parent. */
 export function OwnLight({ radius }: { radius: number }) {
