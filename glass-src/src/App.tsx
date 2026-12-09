@@ -136,24 +136,7 @@ function Pane({ children, optics, radius, outer = '', className = '', ownLight =
 function H2({ children }: { children: ReactNode }) {
   return (
     <h2 className="flex items-center gap-3 font-serif text-[25px] font-medium tracking-[-0.3px]">
-      <span
-        aria-hidden
-        className="relative h-[30px] w-[12px] overflow-hidden"
-        style={{
-          borderRadius: '58% 42% 46% 54% / 34% 30% 70% 66%',
-          // The rim: a thin film of colour, as on liquid chrome.
-          background: 'conic-gradient(from 200deg, #b48cff, #7fd4ff, #f3f6fa, #ffe08a, #ff9ad5, #8f7bff, #7fe8d8, #b48cff)',
-        }}
-      >
-        <span
-          className="absolute inset-[1px]"
-          style={{
-            borderRadius: 'inherit',
-            background:
-              'radial-gradient(120% 60% at 30% 12%, #ffffff 0%, rgba(255,255,255,0) 60%), radial-gradient(90% 40% at 75% 62%, rgba(20,22,28,0.85) 0%, rgba(20,22,28,0) 70%), radial-gradient(100% 45% at 35% 92%, #f1f3f6 0%, rgba(241,243,246,0) 70%), linear-gradient(100deg, #8d939d 0%, #e9ecf0 38%, #a9afb8 62%, #5b606a 100%)',
-          }}
-        />
-      </span>
+      <span aria-hidden className="section-mark" />
       {children}
     </h2>
   )
