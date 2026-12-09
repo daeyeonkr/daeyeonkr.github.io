@@ -183,7 +183,7 @@ function Publication({ pub }: { pub: Pub }) {
         className="h-[104px] w-[170px] flex-none rounded-2xl bg-white shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
         style={{ objectFit: pub.fit ?? 'cover', objectPosition: pub.position }}
       />
-      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2">
+      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 self-stretch">
         <Venue pub={pub} />
         <h3 className="font-serif text-[21px] leading-[1.3] tracking-[-0.2px]">{pub.title}</h3>
         <p className="text-[13.5px] text-[#a9b4c4]">
@@ -196,7 +196,7 @@ function Publication({ pub }: { pub: Pub }) {
         </p>
         {pub.note && <p className="text-xs text-[#8b97a8]">{pub.note}</p>}
         {pub.links.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="mt-auto flex flex-wrap gap-2 pt-1">
             {pub.links.map((link) => (
               <GlassButton key={link.label} asChild size="sm" icon={icons[link.label]} iconPosition="start">
                 <a href={link.href}>{link.label}</a>
