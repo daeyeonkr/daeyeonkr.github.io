@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { GlassButton, GlassCard, type GlassOptics } from '@/components/liquid-glass'
 
-import { Light } from './Light'
+import { Light, OwnLight } from './Light'
 
 // Where the pictures are served from: the site's own /assets/, unless a build says otherwise.
 const IMG: string = import.meta.env.VITE_IMG ?? '/assets/'
@@ -122,9 +122,10 @@ const icons: Record<string, ReactNode> = {
 
 
 // A card of glass. `data-pane` (its corner radius in px) is what Light cuts its picture to.
-function Pane({ children, optics, radius, outer = '', className = '' }: { children: ReactNode; optics: GlassOptics; radius: number; outer?: string; className?: string }) {
+function Pane({ children, optics, radius, outer = '', className = '', ownLight = false }: { children: ReactNode; optics: GlassOptics; radius: number; outer?: string; className?: string; ownLight?: boolean }) {
   return (
-    <div data-pane={radius} className={`relative ${outer}`}>
+    <div data-pane={radius} data-own-light={ownLight ? '' : undefined} className={`relative ${outer}`}>
+      {ownLight && <OwnLight radius={radius} />}
       <GlassCard live optics={optics} className={`h-full ${className}`} style={{ borderRadius: radius }}>
         {children}
       </GlassCard>
@@ -213,10 +214,10 @@ function Publication({ pub }: { pub: Pub }) {
 
 export default function App() {
   return (
-    <>
+    <div className="relative">
       <Light />
       <div className="mx-auto flex max-w-[1280px] flex-wrap items-start gap-x-10 gap-y-9 px-6 pt-8 pb-14 text-[15px] leading-[1.6]">
-        <Pane optics={PLAIN} radius={32} outer="max-w-[320px] flex-[1_1_250px] min-[860px]:sticky min-[860px]:top-6" className="flex flex-col gap-[18px] p-[22px]">
+        <Pane ownLight optics={PLAIN} radius={32} outer="max-w-[320px] flex-[1_1_250px] min-[860px]:sticky min-[860px]:top-6" className="flex flex-col gap-[18px] p-[22px]">
           <img src={IMG + '4ad99913.jpg'} alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
           <div className="flex flex-col gap-1">
             <h1 className="mb-1.5 font-serif text-[31px] leading-[1.1] tracking-[-0.6px]">Daeyeon Kim</h1>
@@ -285,6 +286,6 @@ export default function App() {
           <footer className="text-xs text-[#8b97a8]">© 2026 Daeyeon Kim · Pohang, Republic of Korea</footer>
         </main>
       </div>
-    </>
+    </div>
   )
 }
