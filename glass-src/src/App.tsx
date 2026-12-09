@@ -92,8 +92,8 @@ const pubs: Pub[] = [
 ]
 
 // First-author cards are blue glass, the rest neutral dark glass.
-const BLUE: GlassOptics = { dark: { tintColor: '#2338d6', tint: 0.5, borderAlpha: 0, outlineAlpha: 0 } }
-const PLAIN: GlassOptics = { dark: { tintColor: '#1b2133', tint: 0.58, borderAlpha: 0, outlineAlpha: 0 } }
+const BLUE: GlassOptics = { dark: { tintColor: '#2338d6', tint: 0.5, borderColor: '#bfe9ff', borderAlpha: 0.6 } }
+const PLAIN: GlassOptics = { dark: { tintColor: '#1b2133', tint: 0.58, borderAlpha: 0.28 } }
 // A glow around each card, so it stands off the black page (the glass itself draws no shadow here).
 const GLOW = {
   blue: '0 0 44px rgba(50, 90, 255, 0.42), 0 18px 60px rgba(30, 50, 220, 0.35)',
