@@ -31,8 +31,8 @@ const pubs: Pub[] = [
     title: 'GG4D: Geometry-Guided Dynamic Novel-View Synthesis',
     authors: ['Daeyeon Kim', 'Jinhyeok Kim', 'Jungeon Kim', 'Kyuwon Kim', 'Sunghyun Cho'],
     links: [
-      { label: 'Paper', href: 'https://arxiv.org/abs/2612.12890' },
       { label: 'Project', href: 'https://daeyeonkr.github.io/publication/GG4D/' },
+      { label: 'Paper', href: 'https://arxiv.org/abs/2612.12890' },
     ],
     first: true,
   },
@@ -45,9 +45,9 @@ const pubs: Pub[] = [
     authors: ['Daeyeon Kim*', 'Jinhyeok Kim*', 'Sunghyun Cho'],
     note: '* Equal contribution',
     links: [
+      { label: 'Project', href: '#' },
       { label: 'Paper', href: '#' },
       { label: 'Code', href: '#' },
-      { label: 'Project', href: '#' },
     ],
     first: true,
   },
@@ -59,10 +59,10 @@ const pubs: Pub[] = [
     title: 'REON-NVS: Real-Time Online Novel-View Synthesis from Sparse-View Videos',
     authors: ['Daeyeon Kim', 'Jinhyeok Kim', 'Gangmin Kwon', 'Seungjoo Shin', 'Sunghyun Cho'],
     links: [
+      { label: 'Project', href: 'https://daeyeonkr.github.io/publication/reon-nvs/' },
       { label: 'Paper', href: 'https://daeyeonkr.github.io/publication/reon-nvs/assets/reon-nvs.pdf' },
       { label: 'Code', href: 'https://github.com/daeyeonkr/REON-NVS' },
       { label: 'Dataset', href: 'https://huggingface.co/datasets/dkim011006/REON' },
-      { label: 'Project', href: 'https://daeyeonkr.github.io/publication/reon-nvs/' },
     ],
     first: true,
   },
@@ -74,9 +74,9 @@ const pubs: Pub[] = [
     title: 'Dynamic Exposure Burst Image Restoration',
     authors: ['Woohyeok Kim', 'Jaesung Rim', 'Daeyeon Kim', 'Sunghyun Cho'],
     links: [
+      { label: 'Project', href: 'https://woo525.github.io/DEBIR/' },
       { label: 'Paper', href: 'https://arxiv.org/abs/2603.21784' },
       { label: 'Code', href: 'https://github.com/woo525/DEBIR' },
-      { label: 'Project', href: 'https://woo525.github.io/DEBIR/' },
     ],
     first: false,
   },
