@@ -40,6 +40,7 @@ const pubs: Pub[] = [
     image: IMG + 'ravis-fig3-sm.webp',
     alt: 'RaViS teaser',
     fit: 'contain',
+    venue: 'Under Review',
     title: 'Raster-Free View Synthesis with Point-Anchored Geometric Embeddings',
     authors: ['Daeyeon Kim*', 'Jinhyeok Kim*', 'Sunghyun Cho'],
     note: '* Equal contribution',
