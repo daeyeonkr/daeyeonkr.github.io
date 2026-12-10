@@ -161,9 +161,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Info({ title, lines }: { title: string; lines: string[] }) {
   return (
     <Pane optics={PLAIN} radius={22} className="px-[22px] py-[18px]">
-      <div className="text-sm font-semibold">{title}</div>
+      <div className="mb-0.5 text-[17px] font-semibold">{title}</div>
       {lines.map((line) => (
-        <div key={line} className="text-[13px] text-[#a9b4c4]">
+        <div key={line} className="text-sm text-[#a9b4c4]">
           {line}
         </div>
       ))}
