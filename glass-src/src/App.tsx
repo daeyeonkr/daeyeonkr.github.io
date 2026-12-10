@@ -59,6 +59,7 @@ const pubs: Pub[] = [
     title: 'REON-NVS: Real-Time Online Novel-View Synthesis from Sparse-View Videos',
     authors: ['Daeyeon Kim', 'Jinhyeok Kim', 'Gangmin Kwon', 'Seungjoo Shin', 'Sunghyun Cho'],
     links: [
+      { label: 'Paper', href: 'https://daeyeonkr.github.io/publication/reon-nvs/assets/reon-nvs.pdf' },
       { label: 'Code', href: 'https://github.com/daeyeonkr/REON-NVS' },
       { label: 'Dataset', href: 'https://huggingface.co/datasets/dkim011006/REON' },
       { label: 'Project', href: 'https://daeyeonkr.github.io/publication/reon-nvs/' },
