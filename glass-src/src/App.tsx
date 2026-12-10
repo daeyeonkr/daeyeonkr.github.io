@@ -174,7 +174,7 @@ function Info({ title, lines }: { title: string; lines: string[] }) {
 function Venue({ pub }: { pub: Pub }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none min-w-[44px] cursor-default bg-[#ff8a1f] text-black">
+      <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none min-w-[44px] cursor-default bg-orange-600 !font-extrabold text-white">
         <span>{pub.venue ?? ''}</span>
       </GlassButton>
       {pub.award && <span className="text-xs font-semibold text-[#8fe4ff]">★ {pub.award}</span>}
