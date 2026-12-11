@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 
-import { icons, Pane, PLAIN, Section, SILVER } from './App'
+import { icons, Pane, PLAIN, Section } from './App'
 import { Light } from './Light'
 
 // Where the videos are served from: the page's own folder, unless a build says otherwise.
@@ -262,7 +262,7 @@ export default function Ravis() {
     <div className="relative">
       <Light />
       <div className="mx-auto flex max-w-[1080px] flex-col gap-10 px-6 pt-8 pb-16 text-[15px] leading-[1.6]">
-        <Pane optics={SILVER} radius={32} className="flex flex-col items-center gap-4 px-6 py-10 text-center">
+        <header className="flex flex-col items-center gap-4 px-2 pt-10 pb-4 text-center">
           <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
             <span>Under Review</span>
           </GlassButton>
@@ -279,7 +279,7 @@ export default function Ravis() {
               <a href="/">Home</a>
             </GlassButton>
           </div>
-        </Pane>
+        </header>
 
         <Section title="TL;DR">
           <Pane optics={PLAIN} radius={28} className="p-[22px]">
