@@ -553,45 +553,37 @@ const bibtex = `@article{kim2026ravis,
 function Hero() {
   const [ref, p] = useProgress()
   return (
-    <header ref={ref} className="relative mx-auto flex max-w-[1240px] flex-col gap-6 px-6 pt-10 pb-8">
-      <div className="relative z-40 flex flex-col items-start gap-5">
-        <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
-          <span>Under Review</span>
-        </GlassButton>
-        <h1 className="font-serif text-[clamp(30px,4.5vw,60px)] leading-[1.03] font-medium tracking-[-0.015em] min-[900px]:whitespace-nowrap">
-          Attend to the geometry, do not <Em>rasterize</Em> it.
-        </h1>
-      </div>
-      <div className="grid grid-cols-1 items-center gap-8 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="relative z-40 flex flex-col items-start gap-5">
-        <p className={`max-w-[400px] font-mono text-[12.5px] leading-[1.75] ${MUTED}`}>
-          Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
-        </p>
-        <p className="text-[15px] text-[#d3d9e3]">
-          Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
-          <span className={`${LABEL} mt-1.5 block`}>POSTECH · * Equal contribution</span>
-        </p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
-          <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
+    <header ref={ref} className="relative mx-auto flex max-w-[1240px] flex-col gap-8 px-6 pt-8 pb-8">
+      {/* The wordmark on one line with the whale swimming through it: in front of "ViS", behind "Ra". */}
+      <div aria-label="RaViS" className="relative select-none">
+        <div aria-hidden className="text-center font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap">
+          <span className="relative z-30">Ra</span>
+          <span className="relative z-10 text-[#8f96a3]">ViS</span>
         </div>
-      </div>
-
-      {/* The wordmark in two lines with the subject in the gap: the upper line passes in front of it, the lower one behind. */}
-      <div aria-label="RaViS" className="relative h-[clamp(380px,62vw,680px)] select-none min-[900px]:h-[min(66vh,640px)]">
-        <div aria-hidden className="absolute top-[2%] right-0 z-30 font-serif text-[clamp(150px,23vw,330px)] leading-[0.8] font-medium tracking-[-0.04em] mix-blend-difference" style={{ transform: `translateY(${-p * 70}px)` }}>
-          Ra
-        </div>
-        <div className="absolute inset-y-0 right-[4%] left-0 z-20" style={{ transform: `translateY(${(0.5 - p) * 90}px)` }}>
+        <div className="absolute inset-x-0 -inset-y-[6%] z-20" style={{ transform: `translateY(${(0.35 - p) * 110}px)` }}>
           <PointCloud noise={() => 0.012} className="h-full w-full" />
         </div>
-        <div aria-hidden className="absolute right-0 bottom-[2%] z-10 font-serif text-[clamp(150px,23vw,330px)] leading-[0.8] font-medium tracking-[-0.04em] text-[#8f96a3]" style={{ transform: `translateY(${p * 90}px)` }}>
-          ViS
-        </div>
-        <div className={`${LABEL} absolute bottom-0 left-0 z-40 leading-[1.9]`}>
-          A whale, as estimated geometry<br />Frozen VGGT-Ω · 205M trainable
-        </div>
       </div>
+      <div className="relative z-40 grid grid-cols-1 items-end gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex flex-col items-start gap-5">
+          <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
+            <span>Under Review</span>
+          </GlassButton>
+          <h1 className="font-serif text-[clamp(32px,4.4vw,56px)] leading-[1.03] font-medium tracking-[-0.015em]">
+            Attend to the geometry,<br />do not <Em>rasterize</Em> it.
+          </h1>
+        </div>
+        <div className="flex flex-col items-start gap-4">
+          <p className={`font-mono text-[12.5px] leading-[1.75] ${MUTED}`}>Raster-Free View Synthesis with Point-Anchored Geometric Embeddings</p>
+          <p className="text-[15px] text-[#d3d9e3]">
+            Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
+            <span className={`${LABEL} mt-1.5 block`}>POSTECH · * Equal contribution</span>
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
+            <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
+          </div>
+        </div>
       </div>
     </header>
   )
