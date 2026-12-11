@@ -553,14 +553,17 @@ const bibtex = `@article{kim2026ravis,
 function Hero() {
   const [ref, p] = useProgress()
   return (
-    <header ref={ref} className="relative mx-auto grid min-h-[min(92vh,900px)] max-w-[1240px] grid-cols-1 items-center gap-8 px-6 pt-10 pb-8 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <header ref={ref} className="relative mx-auto flex max-w-[1240px] flex-col gap-6 px-6 pt-10 pb-8">
       <div className="relative z-40 flex flex-col items-start gap-5">
         <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
           <span>Under Review</span>
         </GlassButton>
-        <h1 className="font-serif text-[clamp(34px,4.6vw,58px)] leading-[1.03] font-medium tracking-[-0.015em]">
+        <h1 className="font-serif text-[clamp(30px,4.5vw,60px)] leading-[1.03] font-medium tracking-[-0.015em] min-[900px]:whitespace-nowrap">
           Attend to the geometry, do not <Em>rasterize</Em> it.
         </h1>
+      </div>
+      <div className="grid grid-cols-1 items-center gap-8 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="relative z-40 flex flex-col items-start gap-5">
         <p className={`max-w-[400px] font-mono text-[12.5px] leading-[1.75] ${MUTED}`}>
           Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
         </p>
@@ -575,7 +578,7 @@ function Hero() {
       </div>
 
       {/* The wordmark in two lines with the subject in the gap: the upper line passes in front of it, the lower one behind. */}
-      <div aria-label="RaViS" className="relative h-[clamp(380px,62vw,680px)] select-none min-[900px]:h-[min(78vh,720px)]">
+      <div aria-label="RaViS" className="relative h-[clamp(380px,62vw,680px)] select-none min-[900px]:h-[min(66vh,640px)]">
         <div aria-hidden className="absolute top-[2%] right-0 z-30 font-serif text-[clamp(150px,23vw,330px)] leading-[0.8] font-medium tracking-[-0.04em] mix-blend-difference" style={{ transform: `translateY(${-p * 70}px)` }}>
           Ra
         </div>
@@ -588,6 +591,7 @@ function Hero() {
         <div className={`${LABEL} absolute bottom-0 left-0 z-40 leading-[1.9]`}>
           A whale, as estimated geometry<br />Frozen VGGT-Ω · 205M trainable
         </div>
+      </div>
       </div>
     </header>
   )
