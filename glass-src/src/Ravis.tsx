@@ -247,45 +247,134 @@ function Flow({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-// Two patches seen from two cameras, each anchored at its own 3D point.
+// Two cameras looking into one small scene, drawn from real 3D coordinates through one projection,
+// so that the rays, the patches and the anchors agree with each other.
+type V3 = [number, number, number]
+const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+const sub3 = (a: V3, b: V3): V3 => add(a, b, -1)
+const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const unit = (a: V3): V3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l] }
+
+const YAW = 0.5, TILT = 0.42
+function turn([x, y, z]: V3): V3 {
+  const x1 = x * Math.cos(YAW) - z * Math.sin(YAW)
+  const z1 = x * Math.sin(YAW) + z * Math.cos(YAW)
+  return [x1, y * Math.cos(TILT) - z1 * Math.sin(TILT), z1 * Math.cos(TILT) + y * Math.sin(TILT)]
+}
+function proj(p: V3): [number, number] {
+  const [x, y, z] = turn(p)
+  const s = (13 / (13 - z)) * 74
+  return [372 + x * s, 262 - y * s]
+}
+const pts = (list: V3[]) => list.map((p) => proj(p).map((v) => v.toFixed(1)).join(',')).join(' ')
+
+// The faces of a box that look towards the viewer, far ones first.
+function boxFaces(c: V3, size: V3) {
+  const h: V3 = [size[0] / 2, size[1] / 2, size[2] / 2]
+  const faces: { n: V3; quad: V3[] }[] = []
+  for (let axis = 0; axis < 3; axis++) {
+    for (const sign of [-1, 1]) {
+      const n: V3 = [0, 0, 0]
+      n[axis] = sign
+      if (turn(n)[2] <= 0.02) continue
+      const a = (axis + 1) % 3, b = (axis + 2) % 3
+      const quad = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
+        const p: V3 = [c[0], c[1], c[2]]
+        p[axis] += sign * h[axis]
+        p[a] += u * h[a]
+        p[b] += v * h[b]
+        return p
+      })
+      faces.push({ n, quad })
+    }
+  }
+  return faces
+}
+
+function camera(at: V3, look: V3, hit: V3) {
+  const f = unit(sub3(look, at))
+  const r = unit(cross(f, [0, 1, 0]))
+  const u = cross(r, f)
+  const depth = 0.62, w = 0.4, h = 0.3
+  const mid = add(at, f, depth)
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(mid, r, a * w), u, b * h))
+  // where the ray to the anchor crosses the image plane: that is the patch
+  const d = unit(sub3(hit, at))
+  const on = add(at, d, depth / dot3(d, f))
+  const patch = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(on, r, a * 0.085), u, b * 0.085))
+  return { at, corners, patch, on }
+}
+
+// A small square lying on a face around its anchor.
+function surfel(p: V3, a: V3, b: V3, size = 0.13): V3[] {
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => add(add(p, a, u * size), b, v * size))
+}
+
 function PageFigure() {
+  const CYAN = '#8fe4ff', AMBER = '#ffb37a'
+  const big: [V3, V3] = [[-0.25, 0.6, -0.5], [1.9, 1.2, 1.3]]
+  const small: [V3, V3] = [[1.15, 0.38, 0.35], [0.9, 0.76, 0.9]]
+  const pi: V3 = [-0.55, 0.78, 0.15] // on the front face of the big box
+  const pj: V3 = [1.6, 0.45, 0.3] // on the right face of the small box
+  const ci = camera([-1.5, 1.3, 3.3], [-0.3, 0.6, 0], pi)
+  const cj = camera([3.5, 1.0, 1.9], [1.0, 0.5, 0], pj)
+  const grid: V3[][] = []
+  for (let k = -4; k <= 4; k++) {
+    grid.push([[k, 0, -2.5], [k, 0, 3.5]])
+    if (k >= -2.5 && k <= 3.5) grid.push([[-4, 0, k], [4, 0, k]])
+  }
+  const shade = (n: V3) => (n[1] > 0 ? '#59616f' : n[2] > 0 ? '#3b424e' : '#2b313b')
+  const frustum = (cam: ReturnType<typeof camera>, colour: string) => (
+    <g stroke="#e6eaf0" strokeWidth="1.3" strokeLinejoin="round" fill="none">
+      {cam.corners.map((corner, k) => <polyline key={k} points={pts([cam.at, corner])} />)}
+      <polygon points={pts(cam.corners)} fill="#e6eaf0" fillOpacity="0.1" />
+      <polygon points={pts(cam.patch)} fill={colour} stroke={colour} />
+    </g>
+  )
+  const halo = { paintOrder: 'stroke', stroke: '#0c0f14', strokeWidth: 4, strokeLinejoin: 'round' } as const
+  const [ix, iy] = proj(pi), [jx, jy] = proj(pj)
+  const [ax, ay] = proj(ci.at), [bx, by] = proj(cj.at)
   return (
-    <svg viewBox="0 0 520 300" role="img" aria-label="Two image patches anchored at their own 3D points, related by a relative rotation and a relative position" className="w-full">
+    <svg viewBox="0 0 660 430" role="img" aria-label="Two cameras look into a scene. Each image patch is anchored at its own 3D point, and two patches are related by a relative rotation and a relative position" className="w-full">
       <defs>
-        <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 10 5 0 10z" fill="#8fe4ff" />
-        </marker>
-        <marker id="tip2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 10 5 0 10z" fill="#ffb37a" />
-        </marker>
+        <marker id="tip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ffffff" /></marker>
+        <marker id="tip2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a9b4c4" /></marker>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.45" stopColor="#fff" /></linearGradient>
+        <mask id="floor"><rect width="660" height="430" fill="url(#fade)" /></mask>
       </defs>
-      {/* the surface the two views look at */}
-      <path d="M70 92C150 40 250 120 330 70s110-10 130 14" fill="none" stroke="#5d6675" strokeWidth="2.5" strokeLinecap="round" />
-      <text x="452" y="112" textAnchor="middle" fill="#8b97a8" fontSize="12">scene surface</text>
-      {/* camera i */}
-      <g stroke="#d3d9e3" strokeWidth="1.8" fill="none" strokeLinejoin="round">
-        <path d="M96 262 60 212h72z" />
-        <path d="M424 262l-36-50h72z" />
+      {/* the floor */}
+      <g mask="url(#floor)" stroke="#ffffff" strokeOpacity="0.13" strokeWidth="1">
+        {grid.map((line, k) => <polyline key={k} points={pts(line)} fill="none" />)}
       </g>
-      <rect x="84" y="205" width="16" height="7" fill="#8fe4ff" />
-      <rect x="424" y="205" width="16" height="7" fill="#ffb37a" />
-      <text x="96" y="282" textAnchor="middle" fill="#d3d9e3" fontSize="13">view i</text>
-      <text x="424" y="282" textAnchor="middle" fill="#d3d9e3" fontSize="13">view j</text>
-      {/* rays to the anchors */}
-      <path d="M92 208 176 84" stroke="#8fe4ff" strokeWidth="1.4" strokeDasharray="5 5" />
-      <path d="M432 208 352 62" stroke="#ffb37a" strokeWidth="1.4" strokeDasharray="5 5" />
-      <circle cx="176" cy="82" r="7" fill="#8fe4ff" />
-      <circle cx="352" cy="62" r="7" fill="#ffb37a" />
-      <text x="158" y="66" textAnchor="end" fill="#8fe4ff" fontSize="14" fontStyle="italic">p<tspan dy="4" fontSize="10">i</tspan></text>
-      <text x="366" y="50" fill="#ffb37a" fontSize="14" fontStyle="italic">p<tspan dy="4" fontSize="10">j</tspan></text>
-      {/* relative position */}
-      <path d="M188 104Q262 150 340 80" fill="none" stroke="#8fe4ff" strokeWidth="2" markerEnd="url(#tip)" />
-      <text x="262" y="150" textAnchor="middle" fill="#f2f5f9" fontSize="13" fontWeight="600">relative position</text>
-      <text x="262" y="168" textAnchor="middle" fill="#a9b4c4" fontSize="13" fontStyle="italic">R<tspan dy="4" fontSize="9">i</tspan><tspan dy="-4"> (p</tspan><tspan dy="4" fontSize="9">j</tspan><tspan dy="-4"> − p</tspan><tspan dy="4" fontSize="9">i</tspan><tspan dy="-4">)</tspan></text>
-      {/* relative rotation */}
-      <path d="M140 244Q260 206 380 244" fill="none" stroke="#ffb37a" strokeWidth="2" strokeDasharray="6 5" markerStart="url(#tip2)" markerEnd="url(#tip2)" />
-      <text x="260" y="246" textAnchor="middle" fill="#f2f5f9" fontSize="13" fontWeight="600">relative rotation</text>
-      <text x="260" y="264" textAnchor="middle" fill="#a9b4c4" fontSize="13" fontStyle="italic">R<tspan dy="4" fontSize="9">i</tspan><tspan dy="-4"> R</tspan><tspan dy="4" fontSize="9">j</tspan><tspan dy="-9" fontSize="9">⊤</tspan></text>
+      {/* the scene: two boxes */}
+      {[big, small].map(([c, size], k) => (
+        <g key={k} stroke="#8b94a3" strokeWidth="1" strokeLinejoin="round">
+          {boxFaces(c, size).map((face, m) => <polygon key={m} points={pts(face.quad)} fill={shade(face.n)} />)}
+        </g>
+      ))}
+      {/* the patches where they lie in 3D */}
+      <polygon points={pts(surfel(pi, [1, 0, 0], [0, 1, 0]))} fill={CYAN} fillOpacity="0.35" stroke={CYAN} strokeWidth="1.4" />
+      <polygon points={pts(surfel(pj, [0, 0, 1], [0, 1, 0]))} fill={AMBER} fillOpacity="0.35" stroke={AMBER} strokeWidth="1.4" />
+      {/* rays from each camera through its patch to the anchor */}
+      <polyline points={pts([ci.at, pi])} stroke={CYAN} strokeWidth="1.3" strokeDasharray="5 4" fill="none" />
+      <polyline points={pts([cj.at, pj])} stroke={AMBER} strokeWidth="1.3" strokeDasharray="5 4" fill="none" />
+      {frustum(ci, CYAN)}
+      {frustum(cj, AMBER)}
+      {/* relative position, anchor to anchor */}
+      <line x1={ix} y1={iy} x2={jx} y2={jy} stroke="#ffffff" strokeWidth="2" markerEnd="url(#tip)" />
+      <circle cx={ix} cy={iy} r="4.5" fill={CYAN} />
+      <circle cx={jx} cy={jy} r="4.5" fill={AMBER} />
+      {/* relative rotation, camera to camera */}
+      <path d={`M${ax + 34} ${ay + 26}Q${(ax + bx) / 2} ${Math.max(ay, by) + 78} ${bx - 30} ${by + 30}`} fill="none" stroke="#a9b4c4" strokeWidth="1.6" strokeDasharray="6 5" markerStart="url(#tip2)" markerEnd="url(#tip2)" />
+      <g fontSize="13" style={halo}>
+        <text x={ix - 12} y={iy - 12} textAnchor="end" fill={CYAN} fontStyle="italic" fontSize="15">p<tspan dy="4" fontSize="10">i</tspan></text>
+        <text x={jx + 12} y={jy - 10} fill={AMBER} fontStyle="italic" fontSize="15">p<tspan dy="4" fontSize="10">j</tspan></text>
+        <text x={(ix + jx) / 2} y={(iy + jy) / 2 - 20} textAnchor="middle" fill="#ffffff" fontWeight="600">relative position</text>
+        <text x={(ax + bx) / 2} y={Math.max(ay, by) + 44} textAnchor="middle" fill="#d3d9e3" fontWeight="600">relative rotation</text>
+        <text x={ax} y={ay + 22} textAnchor="middle" fill={CYAN}>view i</text>
+        <text x={bx} y={by + 24} textAnchor="middle" fill={AMBER}>view j</text>
+      </g>
     </svg>
   )
 }
