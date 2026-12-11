@@ -275,9 +275,6 @@ export default function Ravis() {
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
             <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
-            <GlassButton asChild icon={icons.Project} iconPosition="start">
-              <a href="/">Home</a>
-            </GlassButton>
           </div>
         </header>
 
