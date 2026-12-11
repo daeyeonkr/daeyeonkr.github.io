@@ -8,5 +8,5 @@ export default defineConfig({
   base: '/glass/',
   plugins: [tailwindcss(), react()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  build: { outDir: '../glass', emptyOutDir: true },
+  build: { outDir: '../glass', emptyOutDir: true, rollupOptions: { input: { main: 'index.html', ravis: 'ravis.html' } } },
 })

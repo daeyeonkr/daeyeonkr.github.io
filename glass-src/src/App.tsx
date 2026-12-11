@@ -93,12 +93,12 @@ const pubs: Pub[] = [
 ]
 
 // First-author cards are silver glass , the rest neutral dark glass.
-const SILVER: GlassOptics = { dark: { tintColor: '#666c78', tint: 0.22, borderColor: '#ffffff', borderAlpha: 0.8 } }
+export const SILVER: GlassOptics = { dark: { tintColor: '#666c78', tint: 0.22, borderColor: '#ffffff', borderAlpha: 0.8 } }
 // The mark before a section title: real glass, clearer than the cards, over its own small light (.mark-light).
-const MARK: GlassOptics = { borderWidth: 0.4, rimWidth: 0.4, dark: { tintColor: '#20242c', tint: 0.1, borderColor: '#ffffff', borderAlpha: 0.3 } }
-const PLAIN: GlassOptics = { dark: { tintColor: '#12151d', tint: 0.74, borderAlpha: 0.28 } }
+export const MARK: GlassOptics = { borderWidth: 0.4, rimWidth: 0.4, dark: { tintColor: '#20242c', tint: 0.1, borderColor: '#ffffff', borderAlpha: 0.3 } }
+export const PLAIN: GlassOptics = { dark: { tintColor: '#12151d', tint: 0.74, borderAlpha: 0.28 } }
 
-const icons: Record<string, ReactNode> = {
+export const icons: Record<string, ReactNode> = {
   Paper: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
@@ -126,7 +126,7 @@ const icons: Record<string, ReactNode> = {
 
 
 // A card of glass. `data-pane` (its corner radius in px) is what Light cuts its picture to.
-function Pane({ children, optics, radius, outer = '', className = '', ownLight = false }: { children: ReactNode; optics: GlassOptics; radius: number; outer?: string; className?: string; ownLight?: boolean }) {
+export function Pane({ children, optics, radius, outer = '', className = '', ownLight = false }: { children: ReactNode; optics: GlassOptics; radius: number; outer?: string; className?: string; ownLight?: boolean }) {
   return (
     <div data-pane={radius} data-own-light={ownLight ? '' : undefined} className={`relative ${outer}`}>
       {ownLight && <OwnLight radius={radius} />}
@@ -137,7 +137,7 @@ function Pane({ children, optics, radius, outer = '', className = '', ownLight =
   )
 }
 
-function H2({ children }: { children: ReactNode }) {
+export function H2({ children }: { children: ReactNode }) {
   return (
     <h2 className="flex items-center gap-3 font-serif text-[25px] font-medium tracking-[-0.3px]">
       <span aria-hidden className="relative block h-[28px] w-[11px] flex-none -translate-y-[4px]">
@@ -151,7 +151,7 @@ function H2({ children }: { children: ReactNode }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-[18px]">
       <H2>{title}</H2>

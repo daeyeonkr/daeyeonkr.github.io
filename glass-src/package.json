@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && cp ../glass/index.html ../index.html"
+    "build": "vite build && cp ../glass/index.html ../index.html && mkdir -p ../publication/ravis && cp ../glass/ravis.html ../publication/ravis/index.html"
   },
   "keywords": [],
   "author": "",
