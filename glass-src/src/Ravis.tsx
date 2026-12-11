@@ -14,51 +14,68 @@ const PIGMENT = 'text-[#ff8a4c]'
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 
+type V3 = [number, number, number]
+const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+const sub3 = (a: V3, b: V3): V3 => add(a, b, -1)
+const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const unit = (a: V3): V3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l] }
+
+
 // ---------------------------------------------------------------------------------------------
 // The subject of the page: a small scene as a point cloud, drawn fresh on a canvas. Every point
 // has its own depth error along the ray of the camera that "saw" it; `noise` scales that error.
 
-type Cloud = { pos: Float32Array; ray: Float32Array; err: Float32Array; shade: Float32Array; n: number }
+type Cloud = { pos: Float32Array; nrm: Float32Array; ray: Float32Array; err: Float32Array; shade: Float32Array; pale: Float32Array; n: number }
 
+// A whale, as points on its surface: a tapering body, tail flukes, two pectoral fins and a small dorsal fin.
+// x runs along the body (head at +x), y is up.
 function buildCloud(): Cloud {
   let seed = 28003
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd())
-  // Stacked blocks: [centre x, y, z, size x, y, z]
-  const blocks = [
-    [0, -0.62, 0, 1.5, 0.36, 1.1],
-    [-0.28, -0.18, 0.1, 0.9, 0.52, 0.8],
-    [0.42, -0.1, -0.22, 0.6, 0.68, 0.56],
-    [-0.1, 0.36, 0.05, 0.66, 0.5, 0.6],
-    [0.3, 0.74, -0.1, 0.42, 0.34, 0.4],
-    [-0.62, -0.3, -0.42, 0.34, 0.3, 0.34],
-  ]
-  const pos: number[] = []
-  const ray: number[] = []
-  const err: number[] = []
-  const shade: number[] = []
-  const eye = [2.6, 1.2, 3.2]
-  const sun = [0.45, 0.8, 0.4]
-  for (const [cx, cy, cz, sx, sy, sz] of blocks) {
-    const faces: [number[], number][] = [
-      [[1, 0, 0], sy * sz], [[-1, 0, 0], sy * sz], [[0, 1, 0], sx * sz], [[0, -1, 0], sx * sz], [[0, 0, 1], sx * sy], [[0, 0, -1], sx * sy],
-    ]
-    for (const [nrm, area] of faces) {
-      const count = Math.round(area * 1500)
-      for (let k = 0; k < count; k++) {
-        const u = rnd() - 0.5
-        const v = rnd() - 0.5
-        const p = nrm[0] !== 0 ? [cx + (nrm[0] * sx) / 2, cy + u * sy, cz + v * sz] : nrm[1] !== 0 ? [cx + u * sx, cy + (nrm[1] * sy) / 2, cz + v * sz] : [cx + u * sx, cy + v * sy, cz + (nrm[2] * sz) / 2]
-        const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]]
-        const len = Math.hypot(d[0], d[1], d[2])
-        pos.push(p[0], p[1], p[2])
-        ray.push(d[0] / len, d[1] / len, d[2] / len)
-        err.push(gauss())
-        shade.push(0.34 + 0.66 * Math.max(0, nrm[0] * sun[0] + nrm[1] * sun[1] + nrm[2] * sun[2]))
-      }
-    }
+  const pos: number[] = [], nrm: number[] = [], pale: number[] = []
+  const put = (p: number[], n: number[], belly: number) => { const l = Math.hypot(n[0], n[1], n[2]) || 1; pos.push(p[0], p[1], p[2]); nrm.push(n[0] / l, n[1] / l, n[2] / l); pale.push(belly) }
+  const radius = (t: number) => 0.035 + 0.44 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.52)), 0.8)
+  const spine = (t: number) => 0.1 * Math.sin(Math.PI * t) + 0.3 * t * t * t - 0.05
+  const along = (t: number) => 1.35 - 2.9 * t
+  for (let k = 0; k < 9500; ) {
+    const t = rnd(), th = rnd() * 6.2832
+    const r = radius(t)
+    if (rnd() > r / 0.48) continue
+    const cy = Math.cos(th), cz = Math.sin(th)
+    const flat = cy < 0 ? 0.86 : 1 // a slightly flatter belly
+    const dr = (radius(t + 0.01) - radius(t - 0.01)) / 0.02 / 2.9
+    put([along(t), spine(t) + r * cy * flat, r * cz * 0.88], [dr, cy, cz], cy < -0.25 ? Math.min(1, (-cy - 0.25) * 2.2) * (t < 0.7 ? 1 : 0.4) : 0)
+    k++
   }
-  return { pos: new Float32Array(pos), ray: new Float32Array(ray), err: new Float32Array(err), shade: new Float32Array(shade), n: err.length }
+  const tailY = spine(1)
+  for (let k = 0; k < 1700; k++) {
+    const side = k % 2 ? 1 : -1, u = Math.sqrt(rnd()), v = rnd()
+    const up = k % 4 < 2 ? 1 : -1
+    put([-1.5 - 0.42 * Math.pow(u, 1.4) - v * 0.34 * (1 - u * 0.85), tailY + 0.03 * u + up * 0.012, side * u * 0.74], [0.05, up, 0], 0)
+  }
+  for (let k = 0; k < 1300; k++) {
+    const side = k % 2 ? 1 : -1, u = Math.sqrt(rnd()), v = rnd()
+    const up = k % 4 < 2 ? 1 : -1
+    put([0.62 - 0.55 * u - v * 0.26 * (1 - u * 0.75), -0.2 - 0.3 * u + up * 0.012, side * (0.3 + 0.62 * u)], [0, up, side * 0.5 * up], 0)
+  }
+  for (let k = 0; k < 350; k++) {
+    const u = Math.sqrt(rnd()), v = rnd(), side = k % 2 ? 1 : -1
+    const t = 0.66
+    put([along(t) - 0.2 * u - v * 0.22 * (1 - u), spine(t) + radius(t) + 0.17 * u - 0.03, side * 0.012], [0, 0.2, side], 0)
+  }
+  const n = pale.length
+  const ray = new Float32Array(3 * n), err = new Float32Array(n), shade = new Float32Array(n)
+  const eye = [2.6, 1.2, 3.2], sun = unit([0.35, 0.85, 0.4])
+  for (let i = 0; i < n; i++) {
+    const d = [pos[3 * i] - eye[0], pos[3 * i + 1] - eye[1], pos[3 * i + 2] - eye[2]]
+    const len = Math.hypot(d[0], d[1], d[2])
+    ray[3 * i] = d[0] / len; ray[3 * i + 1] = d[1] / len; ray[3 * i + 2] = d[2] / len
+    err[i] = gauss()
+    shade[i] = (0.3 + 0.7 * Math.max(0, nrm[3 * i] * sun[0] + nrm[3 * i + 1] * sun[1] + nrm[3 * i + 2] * sun[2])) * (1 + 0.5 * pale[i])
+  }
+  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), ray, err, shade, pale: new Float32Array(pale), n }
 }
 
 let cloud: Cloud | undefined
@@ -86,16 +103,17 @@ function PointCloud({ noise, className = '' }: { noise: () => number; className?
       const h = Math.round(canvas.clientHeight * ratio)
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
       amp += (want.current() - amp) * 0.08
-      const angle = still ? 0.7 : 0.7 + time * 0.00016
+      const angle = still ? -0.6 : -0.6 + 0.4 * Math.sin(time * 0.00035)
+      const bob = still ? 0 : 0.05 * Math.sin(time * 0.0009)
       const ca = Math.cos(angle), sa = Math.sin(angle)
       const ct = Math.cos(0.36), st = Math.sin(0.36)
-      const scale = Math.min(w, h) * 0.42
+      const scale = Math.min(w * 0.235, h * 0.44)
       const dot = Math.max(1, ratio * 1.25)
       ctx.clearRect(0, 0, w, h)
       for (let i = 0; i < c.n; i++) {
         const e = c.err[i] * amp
-        const x = c.pos[3 * i] + c.ray[3 * i] * e
-        const y = c.pos[3 * i + 1] + c.ray[3 * i + 1] * e
+        const x = c.pos[3 * i] + 0.25 + c.ray[3 * i] * e
+        const y = c.pos[3 * i + 1] + bob + c.ray[3 * i + 1] * e
         const z = c.pos[3 * i + 2] + c.ray[3 * i + 2] * e
         const rx = x * ca + z * sa
         const rz = z * ca - x * sa
@@ -103,7 +121,7 @@ function PointCloud({ noise, className = '' }: { noise: () => number; className?
         const tz = rz * ct + y * st
         const persp = 3.4 / (3.4 - tz)
         const grey = Math.round(255 * Math.min(1, c.shade[i] * (0.72 + 0.2 * tz)))
-        ctx.fillStyle = `rgb(${grey},${grey},${Math.min(255, grey + 10)})`
+        ctx.fillStyle = `rgb(${Math.round(grey * 0.8)},${Math.round(grey * 0.9)},${grey})`
         ctx.fillRect(w / 2 + rx * scale * persp, h / 2 - ty * scale * persp, dot, dot)
       }
     }
@@ -247,135 +265,191 @@ function Flow({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-// Two cameras looking into one small scene, drawn from real 3D coordinates through one projection,
-// so that the rays, the patches and the anchors agree with each other.
-type V3 = [number, number, number]
-const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
-const sub3 = (a: V3, b: V3): V3 => add(a, b, -1)
-const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-const unit = (a: V3): V3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l] }
-
-const YAW = 0.5, TILT = 0.42
-function turn([x, y, z]: V3): V3 {
-  const x1 = x * Math.cos(YAW) - z * Math.sin(YAW)
-  const z1 = x * Math.sin(YAW) + z * Math.cos(YAW)
-  return [x1, y * Math.cos(TILT) - z1 * Math.sin(TILT), z1 * Math.cos(TILT) + y * Math.sin(TILT)]
+// The whale, two cameras, and the photo each camera takes. Point at a spot in one photo and the same
+// 3D point lights up in the other, with a line from it to each camera.
+type View = { at: V3; f: V3; r: V3; u: V3; tx: number; ty: number }
+const lookAt = (at: V3, to: V3, tx: number, ty: number): View => {
+  const f = unit(sub3(to, at)), r = unit(cross(f, [0, 1, 0]))
+  return { at, f, r, u: cross(r, f), tx, ty }
 }
-function proj(p: V3): [number, number] {
-  const [x, y, z] = turn(p)
-  const s = (13 / (13 - z)) * 74
-  return [372 + x * s, 262 - y * s]
+// A point in a view: x and y in -1..1 (y up), and its depth.
+const see = (v: View, p: V3): V3 => {
+  const d = sub3(p, v.at), z = dot3(d, v.f)
+  return [dot3(d, v.r) / z / v.tx, dot3(d, v.u) / z / v.ty, z]
 }
-const pts = (list: V3[]) => list.map((p) => proj(p).map((v) => v.toFixed(1)).join(',')).join(' ')
 
-// The faces of a box that look towards the viewer, far ones first.
-function boxFaces(c: V3, size: V3) {
-  const h: V3 = [size[0] / 2, size[1] / 2, size[2] / 2]
-  const faces: { n: V3; quad: V3[] }[] = []
-  for (let axis = 0; axis < 3; axis++) {
-    for (const sign of [-1, 1]) {
-      const n: V3 = [0, 0, 0]
-      n[axis] = sign
-      if (turn(n)[2] <= 0.02) continue
-      const a = (axis + 1) % 3, b = (axis + 2) % 3
-      const quad = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
-        const p: V3 = [c[0], c[1], c[2]]
-        p[axis] += sign * h[axis]
-        p[a] += u * h[a]
-        p[b] += v * h[b]
-        return p
-      })
-      faces.push({ n, quad })
+const TINTS = ['#8fe4ff', '#ffb37a']
+
+function WhaleFigure() {
+  const refs = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)]
+  const [hidden, setHidden] = useState(-1)
+  useEffect(() => {
+    const canvases = refs.map((r) => r.current)
+    if (canvases.some((c) => !c)) return
+    const [main, ...photos] = canvases as HTMLCanvasElement[]
+    const c = (cloud ??= buildCloud())
+    const at = (i: number): V3 => [c.pos[3 * i], c.pos[3 * i + 1], c.pos[3 * i + 2]]
+    const cams = [lookAt([-2.3, 0.5, 3.3], [-0.1, 0, 0], 0.5, 0.375), lookAt([2.6, 1.1, 2.5], [-0.1, 0, 0], 0.5, 0.375)]
+    // what each camera sees: where every point lands, which points are in front, and far-to-near order
+    const GX = 110, GY = 82
+    const seen = cams.map((cam) => {
+      const xy = new Float32Array(2 * c.n), depth = new Float32Array(c.n), front = new Uint8Array(c.n)
+      const near = new Float32Array(GX * GY).fill(1e9)
+      const cell = (x: number, y: number) => Math.min(GX - 1, Math.max(0, Math.floor(((x + 1) / 2) * GX))) + GX * Math.min(GY - 1, Math.max(0, Math.floor(((y + 1) / 2) * GY)))
+      for (let i = 0; i < c.n; i++) {
+        const [x, y, z] = see(cam, at(i))
+        xy[2 * i] = x; xy[2 * i + 1] = y; depth[i] = z
+        const k = cell(x, y)
+        if (z < near[k]) near[k] = z
+      }
+      for (let i = 0; i < c.n; i++) front[i] = depth[i] < near[cell(xy[2 * i], xy[2 * i + 1])] + 0.14 ? 1 : 0
+      const order = Array.from({ length: c.n }, (_, i) => i).sort((a, b) => depth[b] - depth[a])
+      return { xy, depth, front, order }
+    })
+    const colour = (i: number, light = 1) => {
+      const g = Math.min(255, 255 * c.shade[i] * light)
+      return `rgb(${Math.round(g * (0.62 + 0.3 * c.pale[i]))},${Math.round(g * (0.78 + 0.18 * c.pale[i]))},${Math.round(g)})`
     }
-  }
-  return faces
-}
-
-function camera(at: V3, look: V3, hit: V3) {
-  const f = unit(sub3(look, at))
-  const r = unit(cross(f, [0, 1, 0]))
-  const u = cross(r, f)
-  const depth = 0.62, w = 0.4, h = 0.3
-  const mid = add(at, f, depth)
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(mid, r, a * w), u, b * h))
-  // where the ray to the anchor crosses the image plane: that is the patch
-  const d = unit(sub3(hit, at))
-  const on = add(at, d, depth / dot3(d, f))
-  const patch = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(on, r, a * 0.085), u, b * 0.085))
-  return { at, corners, patch, on }
-}
-
-// A small square lying on a face around its anchor.
-function surfel(p: V3, a: V3, b: V3, size = 0.13): V3[] {
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => add(add(p, a, u * size), b, v * size))
-}
-
-function PageFigure() {
-  const CYAN = '#8fe4ff', AMBER = '#ffb37a'
-  const big: [V3, V3] = [[-0.25, 0.6, -0.5], [1.9, 1.2, 1.3]]
-  const small: [V3, V3] = [[1.15, 0.38, 0.35], [0.9, 0.76, 0.9]]
-  const pi: V3 = [-0.55, 0.78, 0.15] // on the front face of the big box
-  const pj: V3 = [1.6, 0.45, 0.3] // on the right face of the small box
-  const ci = camera([-1.5, 1.3, 3.3], [-0.3, 0.6, 0], pi)
-  const cj = camera([3.5, 1.0, 1.9], [1.0, 0.5, 0], pj)
-  const grid: V3[][] = []
-  for (let k = -4; k <= 4; k++) {
-    grid.push([[k, 0, -2.5], [k, 0, 3.5]])
-    if (k >= -2.5 && k <= 3.5) grid.push([[-4, 0, k], [4, 0, k]])
-  }
-  const shade = (n: V3) => (n[1] > 0 ? '#59616f' : n[2] > 0 ? '#3b424e' : '#2b313b')
-  const frustum = (cam: ReturnType<typeof camera>, colour: string) => (
-    <g stroke="#e6eaf0" strokeWidth="1.3" strokeLinejoin="round" fill="none">
-      {cam.corners.map((corner, k) => <polyline key={k} points={pts([cam.at, corner])} />)}
-      <polygon points={pts(cam.corners)} fill="#e6eaf0" fillOpacity="0.1" />
-      <polygon points={pts(cam.patch)} fill={colour} stroke={colour} />
-    </g>
-  )
-  const halo = { paintOrder: 'stroke', stroke: '#0c0f14', strokeWidth: 4, strokeLinejoin: 'round' } as const
-  const [ix, iy] = proj(pi), [jx, jy] = proj(pj)
-  const [ax, ay] = proj(ci.at), [bx, by] = proj(cj.at)
+    // start on a spot both cameras can see
+    let pick = 0, best = 1e9
+    for (let i = 0; i < c.n; i++) {
+      if (!seen[0].front[i] || !seen[1].front[i]) continue
+      const d = Math.hypot(c.pos[3 * i] - 0.55, c.pos[3 * i + 1] - 0.2, c.pos[3 * i + 2] - 0.35)
+      if (d < best) { best = d; pick = i }
+    }
+    let dirty = true
+    const fit = (canvas: HTMLCanvasElement) => {
+      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio)
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; dirty = true }
+      return [w, h, ratio] as const
+    }
+    const glow = (ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, tint: string) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, radius)
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, tint); g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.fillStyle = g
+      ctx.beginPath(); ctx.arc(x, y, radius, 0, 6.2832); ctx.fill()
+      ctx.globalCompositeOperation = 'source-over'
+    }
+    const drawPhoto = (k: number) => {
+      const canvas = photos[k], ctx = canvas.getContext('2d')!
+      const [w, h, ratio] = fit(canvas)
+      const sky = ctx.createLinearGradient(0, 0, 0, h)
+      sky.addColorStop(0, '#16202e'); sky.addColorStop(1, '#090d14')
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h)
+      const s = seen[k], dot = Math.max(1.5, w / 190)
+      for (const i of s.order) {
+        ctx.fillStyle = colour(i)
+        ctx.fillRect(((s.xy[2 * i] + 1) / 2) * w - dot / 2, ((1 - s.xy[2 * i + 1]) / 2) * h - dot / 2, dot, dot)
+      }
+      const x = ((s.xy[2 * pick] + 1) / 2) * w, y = ((1 - s.xy[2 * pick + 1]) / 2) * h, half = w / 22
+      ctx.lineWidth = 1.6 * ratio
+      if (s.front[pick]) {
+        glow(ctx, x, y, w / 7, TINTS[k])
+        ctx.strokeStyle = '#ffffff'
+        ctx.strokeRect(x - half, y - half, 2 * half, 2 * half)
+      } else {
+        ctx.setLineDash([5 * ratio, 4 * ratio]); ctx.strokeStyle = TINTS[k]
+        ctx.strokeRect(x - half, y - half, 2 * half, 2 * half); ctx.setLineDash([])
+      }
+    }
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const drawMain = (time: number) => {
+      const ctx = main.getContext('2d')!
+      const [w, h, ratio] = fit(main)
+      const swing = still ? 0.1 : 0.1 + 0.22 * Math.sin(time * 0.0003)
+      const target: V3 = [0.1, 0.1, 1.3]
+      const eye: V3 = [target[0] + 9.5 * Math.sin(swing) * 0.93, target[1] + 3.3, target[2] + 9.5 * Math.cos(swing) * 0.93]
+      const view = lookAt(eye, target, 0.36, (0.36 * h) / w)
+      const px = (p: V3): [number, number] => { const [x, y] = see(view, p); return [((x + 1) / 2) * w, ((1 - y) / 2) * h] }
+      const path = (list: V3[], close = false) => { ctx.beginPath(); list.forEach((p, k) => { const [x, y] = px(p); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }); if (close) ctx.closePath() }
+      ctx.clearRect(0, 0, w, h)
+      // a floor far below, and the whale's shadow on it
+      ctx.lineWidth = ratio
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)'
+      for (let k = -5; k <= 5; k++) { path([[k, -1.5, -3], [k, -1.5, 5]]); ctx.stroke(); if (k >= -3) { path([[-5, -1.5, k], [5, -1.5, k]]); ctx.stroke() } }
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'
+      const ring: V3[] = []
+      for (let a = 0; a < 6.2832; a += 0.3) ring.push([-0.2 + 1.7 * Math.cos(a), -1.5, 0.6 * Math.sin(a)])
+      path(ring, true); ctx.fill()
+      const bob = still ? 0 : 0.05 * Math.sin(time * 0.0009)
+      const dot = Math.max(1.2, w / 520)
+      for (let i = 0; i < c.n; i++) {
+        const [x, y] = px([c.pos[3 * i], c.pos[3 * i + 1] + bob, c.pos[3 * i + 2]])
+        ctx.fillStyle = colour(i, 0.9)
+        ctx.fillRect(x, y, dot, dot)
+      }
+      const p = add(at(pick), [0, bob, 0])
+      cams.forEach((cam, k) => {
+        const mid = add(cam.at, cam.f, 0.7)
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(mid, cam.r, a * 0.7 * cam.tx), cam.u, b * 0.7 * cam.ty))
+        // the line from the point to this camera
+        ctx.strokeStyle = TINTS[k]; ctx.lineWidth = 1.8 * ratio
+        path([p, cam.at]); ctx.stroke()
+        ctx.strokeStyle = '#e6eaf0'; ctx.lineWidth = 1.2 * ratio
+        for (const corner of corners) { path([cam.at, corner]); ctx.stroke() }
+        path(corners, true); ctx.fillStyle = 'rgba(230,234,240,0.1)'; ctx.fill(); ctx.stroke()
+        // where that line crosses the image plane
+        const d = unit(sub3(p, cam.at)), on = add(cam.at, d, 0.7 / dot3(d, cam.f))
+        path([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(on, cam.r, a * 0.06), cam.u, b * 0.06)), true)
+        ctx.fillStyle = TINTS[k]; ctx.fill()
+        const [lx, ly] = px(add(cam.at, [0, -0.28, 0]))
+        ctx.font = `${12 * ratio}px 'Azeret Mono', monospace`; ctx.textAlign = 'center'; ctx.fillStyle = TINTS[k]
+        ctx.fillText(k ? 'VIEW J' : 'VIEW I', lx, ly + 10 * ratio)
+      })
+      const [x, y] = px(p)
+      glow(ctx, x, y, w / 26, '#ffffff')
+    }
+    let frame = 0, visible = true
+    const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+    watch.observe(main)
+    const loop = (time: number) => {
+      frame = requestAnimationFrame(loop)
+      if (!visible) return
+      photos.forEach(fit)
+      if (dirty) { dirty = false; drawPhoto(0); drawPhoto(1) }
+      drawMain(time)
+    }
+    frame = requestAnimationFrame(loop)
+    const offs = photos.map((canvas, k) => {
+      const move = (event: PointerEvent) => {
+        const box = canvas.getBoundingClientRect()
+        const x = ((event.clientX - box.left) / box.width) * 2 - 1, y = 1 - ((event.clientY - box.top) / box.height) * 2
+        const s = seen[k]
+        let hit = -1, gap = 0.09
+        for (let i = 0; i < c.n; i++) {
+          if (!s.front[i]) continue
+          const d = Math.hypot(s.xy[2 * i] - x, (s.xy[2 * i + 1] - y) * 0.75)
+          if (d < gap) { gap = d; hit = i }
+        }
+        if (hit < 0 || hit === pick) return
+        pick = hit; dirty = true
+        setHidden(seen[1 - k].front[hit] ? -1 : 1 - k)
+      }
+      canvas.addEventListener('pointermove', move)
+      canvas.addEventListener('pointerdown', move)
+      return () => { canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerdown', move) }
+    })
+    return () => { cancelAnimationFrame(frame); watch.disconnect(); offs.forEach((off) => off()) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
-    <svg viewBox="0 0 660 430" role="img" aria-label="Two cameras look into a scene. Each image patch is anchored at its own 3D point, and two patches are related by a relative rotation and a relative position" className="w-full">
-      <defs>
-        <marker id="tip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ffffff" /></marker>
-        <marker id="tip2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a9b4c4" /></marker>
-        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.45" stopColor="#fff" /></linearGradient>
-        <mask id="floor"><rect width="660" height="430" fill="url(#fade)" /></mask>
-      </defs>
-      {/* the floor */}
-      <g mask="url(#floor)" stroke="#ffffff" strokeOpacity="0.13" strokeWidth="1">
-        {grid.map((line, k) => <polyline key={k} points={pts(line)} fill="none" />)}
-      </g>
-      {/* the scene: two boxes */}
-      {[big, small].map(([c, size], k) => (
-        <g key={k} stroke="#8b94a3" strokeWidth="1" strokeLinejoin="round">
-          {boxFaces(c, size).map((face, m) => <polygon key={m} points={pts(face.quad)} fill={shade(face.n)} />)}
-        </g>
-      ))}
-      {/* the patches where they lie in 3D */}
-      <polygon points={pts(surfel(pi, [1, 0, 0], [0, 1, 0]))} fill={CYAN} fillOpacity="0.35" stroke={CYAN} strokeWidth="1.4" />
-      <polygon points={pts(surfel(pj, [0, 0, 1], [0, 1, 0]))} fill={AMBER} fillOpacity="0.35" stroke={AMBER} strokeWidth="1.4" />
-      {/* rays from each camera through its patch to the anchor */}
-      <polyline points={pts([ci.at, pi])} stroke={CYAN} strokeWidth="1.3" strokeDasharray="5 4" fill="none" />
-      <polyline points={pts([cj.at, pj])} stroke={AMBER} strokeWidth="1.3" strokeDasharray="5 4" fill="none" />
-      {frustum(ci, CYAN)}
-      {frustum(cj, AMBER)}
-      {/* relative position, anchor to anchor */}
-      <line x1={ix} y1={iy} x2={jx} y2={jy} stroke="#ffffff" strokeWidth="2" markerEnd="url(#tip)" />
-      <circle cx={ix} cy={iy} r="4.5" fill={CYAN} />
-      <circle cx={jx} cy={jy} r="4.5" fill={AMBER} />
-      {/* relative rotation, camera to camera */}
-      <path d={`M${ax + 34} ${ay + 26}Q${(ax + bx) / 2} ${Math.max(ay, by) + 78} ${bx - 30} ${by + 30}`} fill="none" stroke="#a9b4c4" strokeWidth="1.6" strokeDasharray="6 5" markerStart="url(#tip2)" markerEnd="url(#tip2)" />
-      <g fontSize="13" style={halo}>
-        <text x={ix - 12} y={iy - 12} textAnchor="end" fill={CYAN} fontStyle="italic" fontSize="15">p<tspan dy="4" fontSize="10">i</tspan></text>
-        <text x={jx + 12} y={jy - 10} fill={AMBER} fontStyle="italic" fontSize="15">p<tspan dy="4" fontSize="10">j</tspan></text>
-        <text x={(ix + jx) / 2} y={(iy + jy) / 2 - 20} textAnchor="middle" fill="#ffffff" fontWeight="600">relative position</text>
-        <text x={(ax + bx) / 2} y={Math.max(ay, by) + 44} textAnchor="middle" fill="#d3d9e3" fontWeight="600">relative rotation</text>
-        <text x={ax} y={ay + 22} textAnchor="middle" fill={CYAN}>view i</text>
-        <text x={bx} y={by + 24} textAnchor="middle" fill={AMBER}>view j</text>
-      </g>
-    </svg>
+    <div className="flex flex-col gap-4">
+      <canvas ref={refs[0]} aria-label="A whale floating between two cameras, with a line from one point on it to each camera" className="aspect-[16/9] w-full" />
+      <div className="grid grid-cols-2 gap-4">
+        {['View i', 'View j'].map((name, k) => (
+          <figure key={name} className="flex flex-col gap-2">
+            <canvas ref={refs[k + 1]} aria-label={`The photo taken by ${name}`} className="aspect-[4/3] w-full cursor-crosshair touch-none rounded-[12px] border" style={{ borderColor: TINTS[k] + '88' }} />
+            <figcaption className={`${LABEL} flex justify-between gap-2`}>
+              <span style={{ color: TINTS[k] }}>{name}</span>
+              {hidden === k && <span>hidden from this view</span>}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className={`${LABEL} text-center`}>Move over a photo</p>
+    </div>
   )
 }
 
@@ -512,7 +586,7 @@ function Hero() {
           ViS
         </div>
         <div className={`${LABEL} absolute bottom-0 left-0 z-40 leading-[1.9]`}>
-          Estimated geometry · point cloud<br />Frozen VGGT-Ω · 205M trainable
+          A whale, as estimated geometry<br />Frozen VGGT-Ω · 205M trainable
         </div>
       </div>
     </header>
@@ -669,7 +743,7 @@ export default function Ravis() {
           </Reveal>
           <Reveal delay={0.07}>
             <Pane optics={PLAIN} radius={28} className="p-[22px]">
-              <PageFigure />
+              <WhaleFigure />
             </Pane>
           </Reveal>
         </div>
