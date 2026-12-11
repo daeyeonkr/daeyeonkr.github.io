@@ -80,7 +80,48 @@ function buildCloud(): Cloud {
 
 let cloud: Cloud | undefined
 
-function PointCloud({ noise, className = '' }: { noise: () => number; className?: string }) {
+// An armchair, as points on the faces of its boxes: seat, back, two arms and four legs.
+function buildChair(): Cloud {
+  let seed = 4242
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd())
+  // [centre x, y, z, size x, y, z]
+  const boxes = [
+    [0, -0.12, 0.04, 1.1, 0.26, 1.0], // seat
+    [0, 0.5, -0.42, 1.1, 1.0, 0.2], // back
+    [-0.64, 0.14, 0.02, 0.18, 0.6, 1.04], [0.64, 0.14, 0.02, 0.18, 0.6, 1.04], // arms
+    [-0.58, -0.55, 0.42, 0.11, 0.62, 0.11], [0.58, -0.55, 0.42, 0.11, 0.62, 0.11], [-0.58, -0.55, -0.42, 0.11, 0.62, 0.11], [0.58, -0.55, -0.42, 0.11, 0.62, 0.11], // legs
+  ]
+  const pos: number[] = [], nrm: number[] = [], ray: number[] = [], err: number[] = [], shade: number[] = []
+  const eye = [2.6, 1.2, 3.2], sun = unit([0.4, 0.8, 0.45])
+  for (const [cx, cy, cz, sx, sy, sz] of boxes) {
+    const size = [sx, sy, sz], centre = [cx, cy, cz]
+    for (let axis = 0; axis < 3; axis++) {
+      const a = (axis + 1) % 3, b = (axis + 2) % 3
+      for (const sign of [-1, 1]) {
+        const count = Math.round(size[a] * size[b] * 2100)
+        for (let k = 0; k < count; k++) {
+          const p = [...centre]
+          p[axis] += (sign * size[axis]) / 2
+          p[a] += (rnd() - 0.5) * size[a]
+          p[b] += (rnd() - 0.5) * size[b]
+          const n = [0, 0, 0]
+          n[axis] = sign
+          const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]], len = Math.hypot(d[0], d[1], d[2])
+          pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]); ray.push(d[0] / len, d[1] / len, d[2] / len)
+          err.push(gauss())
+          shade.push(0.36 + 0.64 * Math.max(0, n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2]))
+        }
+      }
+    }
+  }
+  const n = err.length
+  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), ray: new Float32Array(ray), err: new Float32Array(err), shade: new Float32Array(shade), pale: new Float32Array(n), n }
+}
+
+let chair: Cloud | undefined
+
+function PointCloud({ noise, className = '', subject = 'whale' }: { noise: () => number; className?: string; subject?: 'whale' | 'chair' }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const want = useRef(noise)
   want.current = noise
@@ -88,7 +129,8 @@ function PointCloud({ noise, className = '' }: { noise: () => number; className?
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const c = (cloud ??= buildCloud())
+    const sits = subject === 'chair'
+    const c = sits ? (chair ??= buildChair()) : (cloud ??= buildCloud())
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     let visible = true
@@ -103,16 +145,16 @@ function PointCloud({ noise, className = '' }: { noise: () => number; className?
       const h = Math.round(canvas.clientHeight * ratio)
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
       amp += (want.current() - amp) * 0.08
-      const angle = still ? -0.6 : -0.6 + 0.4 * Math.sin(time * 0.00035)
+      const angle = sits ? (still ? 0.6 : 0.6 + time * 0.00022) : still ? -0.6 : -0.6 + 0.4 * Math.sin(time * 0.00035)
       const bob = still ? 0 : 0.05 * Math.sin(time * 0.0009)
       const ca = Math.cos(angle), sa = Math.sin(angle)
       const ct = Math.cos(0.36), st = Math.sin(0.36)
-      const scale = Math.min(w * 0.235, h * 0.44)
-      const dot = Math.max(1, ratio * 1.25)
+      const scale = sits ? Math.min(w, h) * 0.44 : Math.min(w * 0.235, h * 0.44)
+      const dot = Math.max(1, ratio * (sits ? 1.9 : 1.25))
       ctx.clearRect(0, 0, w, h)
       for (let i = 0; i < c.n; i++) {
         const e = c.err[i] * amp
-        const x = c.pos[3 * i] + 0.25 + c.ray[3 * i] * e
+        const x = c.pos[3 * i] + (sits ? 0 : 0.25) + c.ray[3 * i] * e
         const y = c.pos[3 * i + 1] + bob + c.ray[3 * i + 1] * e
         const z = c.pos[3 * i + 2] + c.ray[3 * i + 2] * e
         const rx = x * ca + z * sa
@@ -121,7 +163,7 @@ function PointCloud({ noise, className = '' }: { noise: () => number; className?
         const tz = rz * ct + y * st
         const persp = 3.4 / (3.4 - tz)
         const grey = Math.round(255 * Math.min(1, c.shade[i] * (0.72 + 0.2 * tz)))
-        ctx.fillStyle = `rgb(${Math.round(grey * 0.8)},${Math.round(grey * 0.9)},${grey})`
+        ctx.fillStyle = sits ? `rgb(${Math.min(255, grey + 40)},${Math.min(255, grey + 28)},${Math.min(255, grey + 14)})` : `rgb(${Math.round(grey * 0.8)},${Math.round(grey * 0.9)},${grey})`
         ctx.fillRect(w / 2 + rx * scale * persp, h / 2 - ty * scale * persp, dot, dot)
       }
     }
@@ -554,14 +596,14 @@ function Hero() {
   const [ref, p] = useProgress()
   return (
     <header ref={ref} className="relative mx-auto flex max-w-[1240px] flex-col gap-8 px-6 pt-8 pb-8">
-      {/* The wordmark on one line with the whale swimming through it: in front of "ViS", behind "Ra". */}
+      {/* The wordmark on one line with a point-cloud armchair turning in it: in front of "ViS", behind "Ra". */}
       <div aria-label="RaViS" className="relative select-none">
         <div aria-hidden className="text-center font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap">
           <span className="relative z-30">Ra</span>
           <span className="relative z-10 text-[#8f96a3]">ViS</span>
         </div>
         <div className="absolute inset-x-0 -inset-y-[6%] z-20" style={{ transform: `translateY(${(0.35 - p) * 110}px)` }}>
-          <PointCloud noise={() => 0.012} className="h-full w-full" />
+          <PointCloud subject="chair" noise={() => 0.012} className="h-full w-full" />
         </div>
       </div>
       <div className="relative z-40 grid grid-cols-1 items-end gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
