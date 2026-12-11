@@ -593,39 +593,22 @@ const bibtex = `@article{kim2026ravis,
 
 
 function Hero() {
-  const [ref, p] = useProgress()
   return (
-    <header ref={ref} className="relative mx-auto flex max-w-[1240px] flex-col gap-8 px-6 pt-8 pb-8">
-      {/* The wordmark on one line with a point-cloud armchair turning in it: in front of "ViS", behind "Ra". */}
-      <div aria-label="RaViS" className="relative select-none">
-        <div aria-hidden className="text-center font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap">
-          <span className="relative z-30">Ra</span>
-          <span className="relative z-10 text-[#8f96a3]">ViS</span>
-        </div>
-        <div className="absolute inset-x-0 -inset-y-[6%] z-20" style={{ transform: `translateY(${(0.35 - p) * 110}px)` }}>
-          <PointCloud subject="chair" noise={() => 0.012} className="h-full w-full" />
-        </div>
-      </div>
-      <div className="relative z-40 grid grid-cols-1 items-end gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="flex flex-col items-start gap-5">
-          <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
-            <span>Under Review</span>
-          </GlassButton>
-          <h1 className="font-serif text-[clamp(32px,4.4vw,56px)] leading-[1.03] font-medium tracking-[-0.015em]">
-            Attend to the geometry,<br />do not <Em>rasterize</Em> it.
-          </h1>
-        </div>
-        <div className="flex flex-col items-start gap-4">
-          <p className={`font-mono text-[12.5px] leading-[1.75] ${MUTED}`}>Raster-Free View Synthesis with Point-Anchored Geometric Embeddings</p>
-          <p className="text-[15px] text-[#d3d9e3]">
-            Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
-            <span className={`${LABEL} mt-1.5 block`}>POSTECH · * Equal contribution</span>
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
-            <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
-          </div>
-        </div>
+    <header className="relative mx-auto flex max-w-[1240px] flex-col items-center gap-5 px-6 pt-8 pb-8 text-center">
+      <div className="font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap select-none">RaViS</div>
+      <h1 className="font-serif text-[clamp(18px,2.9vw,40px)] leading-[1.15] font-medium tracking-[-0.015em] min-[700px]:whitespace-nowrap">
+        Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
+      </h1>
+      <p className="text-[17px] text-[#d3d9e3]">
+        Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
+        <span className={`${LABEL} mt-1.5 block`}>POSTECH · * Equal contribution</span>
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
+          <span>Under Review</span>
+        </GlassButton>
+        <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
+        <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
       </div>
     </header>
   )
