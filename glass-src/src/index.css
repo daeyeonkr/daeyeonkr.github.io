@@ -5,6 +5,7 @@
 @theme {
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-serif: 'Newsreader', Georgia, serif;
+  --font-mono: 'Azeret Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 @layer base {
@@ -41,4 +42,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .mark-light { animation: none; }
+}
+
+/* RaViS page: copy that arrives as it scrolls in (only when motion is welcome). */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
 }

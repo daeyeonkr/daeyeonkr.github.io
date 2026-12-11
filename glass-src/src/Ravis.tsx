@@ -2,13 +2,188 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 
-import { icons, Pane, PLAIN, Section } from './App'
+import { icons, Pane, PLAIN } from './App'
 import { Light } from './Light'
 
 // Where the videos are served from: the page's own folder, unless a build says otherwise.
 const VID: string = import.meta.env.VITE_VID ?? '/publication/ravis/videos/'
 
 const MUTED = 'text-[#a9b4c4]'
+const LABEL = 'font-mono text-[11px] font-medium tracking-[0.16em] uppercase text-[#8b97a8]'
+const PIGMENT = 'text-[#ff8a4c]'
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v))
+
+// ---------------------------------------------------------------------------------------------
+// The subject of the page: a small scene as a point cloud, drawn fresh on a canvas. Every point
+// has its own depth error along the ray of the camera that "saw" it; `noise` scales that error.
+
+type Cloud = { pos: Float32Array; ray: Float32Array; err: Float32Array; shade: Float32Array; n: number }
+
+function buildCloud(): Cloud {
+  let seed = 28003
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd())
+  // Stacked blocks: [centre x, y, z, size x, y, z]
+  const blocks = [
+    [0, -0.62, 0, 1.5, 0.36, 1.1],
+    [-0.28, -0.18, 0.1, 0.9, 0.52, 0.8],
+    [0.42, -0.1, -0.22, 0.6, 0.68, 0.56],
+    [-0.1, 0.36, 0.05, 0.66, 0.5, 0.6],
+    [0.3, 0.74, -0.1, 0.42, 0.34, 0.4],
+    [-0.62, -0.3, -0.42, 0.34, 0.3, 0.34],
+  ]
+  const pos: number[] = []
+  const ray: number[] = []
+  const err: number[] = []
+  const shade: number[] = []
+  const eye = [2.6, 1.2, 3.2]
+  const sun = [0.45, 0.8, 0.4]
+  for (const [cx, cy, cz, sx, sy, sz] of blocks) {
+    const faces: [number[], number][] = [
+      [[1, 0, 0], sy * sz], [[-1, 0, 0], sy * sz], [[0, 1, 0], sx * sz], [[0, -1, 0], sx * sz], [[0, 0, 1], sx * sy], [[0, 0, -1], sx * sy],
+    ]
+    for (const [nrm, area] of faces) {
+      const count = Math.round(area * 1500)
+      for (let k = 0; k < count; k++) {
+        const u = rnd() - 0.5
+        const v = rnd() - 0.5
+        const p = nrm[0] !== 0 ? [cx + (nrm[0] * sx) / 2, cy + u * sy, cz + v * sz] : nrm[1] !== 0 ? [cx + u * sx, cy + (nrm[1] * sy) / 2, cz + v * sz] : [cx + u * sx, cy + v * sy, cz + (nrm[2] * sz) / 2]
+        const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]]
+        const len = Math.hypot(d[0], d[1], d[2])
+        pos.push(p[0], p[1], p[2])
+        ray.push(d[0] / len, d[1] / len, d[2] / len)
+        err.push(gauss())
+        shade.push(0.34 + 0.66 * Math.max(0, nrm[0] * sun[0] + nrm[1] * sun[1] + nrm[2] * sun[2]))
+      }
+    }
+  }
+  return { pos: new Float32Array(pos), ray: new Float32Array(ray), err: new Float32Array(err), shade: new Float32Array(shade), n: err.length }
+}
+
+let cloud: Cloud | undefined
+
+function PointCloud({ noise, className = '' }: { noise: () => number; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const want = useRef(noise)
+  want.current = noise
+  useEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const c = (cloud ??= buildCloud())
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0
+    let visible = true
+    let amp = want.current()
+    const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+    seen.observe(canvas)
+    const draw = (time: number) => {
+      frame = requestAnimationFrame(draw)
+      if (!visible) return
+      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      const w = Math.round(canvas.clientWidth * ratio)
+      const h = Math.round(canvas.clientHeight * ratio)
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
+      amp += (want.current() - amp) * 0.08
+      const angle = still ? 0.7 : 0.7 + time * 0.00016
+      const ca = Math.cos(angle), sa = Math.sin(angle)
+      const ct = Math.cos(0.36), st = Math.sin(0.36)
+      const scale = Math.min(w, h) * 0.42
+      const dot = Math.max(1, ratio * 1.25)
+      ctx.clearRect(0, 0, w, h)
+      for (let i = 0; i < c.n; i++) {
+        const e = c.err[i] * amp
+        const x = c.pos[3 * i] + c.ray[3 * i] * e
+        const y = c.pos[3 * i + 1] + c.ray[3 * i + 1] * e
+        const z = c.pos[3 * i + 2] + c.ray[3 * i + 2] * e
+        const rx = x * ca + z * sa
+        const rz = z * ca - x * sa
+        const ty = y * ct - rz * st
+        const tz = rz * ct + y * st
+        const persp = 3.4 / (3.4 - tz)
+        const grey = Math.round(255 * Math.min(1, c.shade[i] * (0.72 + 0.2 * tz)))
+        ctx.fillStyle = `rgb(${grey},${grey},${Math.min(255, grey + 10)})`
+        ctx.fillRect(w / 2 + rx * scale * persp, h / 2 - ty * scale * persp, dot, dot)
+      }
+    }
+    frame = requestAnimationFrame(draw)
+    return () => { cancelAnimationFrame(frame); seen.disconnect() }
+  }, [])
+  return <canvas ref={ref} aria-hidden className={className} />
+}
+
+// How far the page has scrolled through an element: 0 when its top reaches the top of the window,
+// 1 when its bottom leaves (or, with `pinned`, when its sticky child lets go).
+function useProgress(pinned = false) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [p, setP] = useState(0)
+  useEffect(() => {
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const el = ref.current
+      if (!el) return
+      const box = el.getBoundingClientRect()
+      const span = pinned ? box.height - window.innerHeight : box.height
+      setP(clamp(-box.top / Math.max(1, span)))
+    }
+    const on = () => { frame ||= requestAnimationFrame(read) }
+    read()
+    window.addEventListener('scroll', on, { passive: true })
+    window.addEventListener('resize', on)
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); cancelAnimationFrame(frame) }
+  }, [pinned])
+  return [ref, p] as const
+}
+
+// Copy that fades up the first time it is scrolled to.
+function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const seen = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { el.classList.add('in'); seen.disconnect() } }, { threshold: 0.15 })
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [])
+  return <div ref={ref} className={`reveal ${className}`} style={{ transitionDelay: `${delay}s` }}>{children}</div>
+}
+
+function Rule() {
+  return <div aria-hidden className="h-px w-full bg-white/15" />
+}
+
+// "01 — IDEA", a hairline, then the headline.
+function Head({ id, n, label, children }: { id: string; n: string; label: string; children: ReactNode }) {
+  return (
+    <Reveal className="flex flex-col gap-6">
+      <div id={id} className="flex scroll-mt-20 items-center gap-4">
+        <span className={`${LABEL} flex-none whitespace-nowrap`}>{n} — {label}</span>
+        <Rule />
+      </div>
+      <h2 className="max-w-[820px] font-serif text-[clamp(32px,4.4vw,52px)] leading-[1.06] font-medium tracking-[-0.015em]">{children}</h2>
+    </Reveal>
+  )
+}
+
+function Em({ children }: { children: ReactNode }) {
+  return <i className={PIGMENT}>{children}</i>
+}
+
+function Facts({ rows }: { rows: [string, string, string][] }) {
+  return (
+    <div className="flex flex-col">
+      {rows.map(([label, what, value]) => (
+        <div key={label} className="flex items-baseline gap-3 border-t border-white/15 py-2.5 last:border-b">
+          <span className={`${LABEL} w-[130px] flex-none`}>{label}</span>
+          <span className={`min-w-0 flex-1 text-[13px] ${MUTED}`}>{what}</span>
+          <span className="font-mono text-[12.5px] font-semibold tabular-nums">{value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 // A video that plays only while it is on screen. `crop` is the picture's width / height once the
 // caption strip burnt into the file is cut off; our own captions go underneath instead.
@@ -86,7 +261,7 @@ function PageFigure() {
       </defs>
       {/* the surface the two views look at */}
       <path d="M70 92C150 40 250 120 330 70s110-10 130 14" fill="none" stroke="#5d6675" strokeWidth="2.5" strokeLinecap="round" />
-      <text x="250" y="118" textAnchor="middle" fill="#8b97a8" fontSize="12">scene surface</text>
+      <text x="452" y="112" textAnchor="middle" fill="#8b97a8" fontSize="12">scene surface</text>
       {/* camera i */}
       <g stroke="#d3d9e3" strokeWidth="1.8" fill="none" strokeLinejoin="round">
         <path d="M96 262 60 212h72z" />
@@ -115,14 +290,13 @@ function PageFigure() {
   )
 }
 
-type Table = { name: string; note: string; groups: string[]; rows: [string, ...string[]][] }
+type Table = { name: string; groups: string[]; rows: [string, ...string[]][] }
 
 const metrics = ['PSNR ↑', 'SSIM ↑', 'LPIPS ↓']
 
 const tables: Table[] = [
   {
     name: 'RealEstate10K',
-    note: 'Two context views, 256×256, every method on GFM-estimated camera poses. Baselines run from their official checkpoints. LagerNVS fine-tunes its whole GFM encoder and has about 5× more trainable parameters.',
     groups: ['Small overlap', 'Medium overlap', 'Large overlap'],
     rows: [
       ['Depth Anything 3', '14.83', '0.463', '0.474', '16.16', '0.501', '0.405', '17.43', '0.525', '0.346'],
@@ -135,7 +309,6 @@ const tables: Table[] = [
   },
   {
     name: 'DL3DV',
-    note: '256×448 with 2, 4 or 16 context views. All baselines re-trained in one codebase under the same data, schedule, frozen GFM and GFM-estimated poses, with a comparable number of trainable parameters.',
     groups: ['2 context views', '4 context views', '16 context views'],
     rows: [
       ['LVSM', '14.58', '0.382', '0.599', '16.73', '0.457', '0.489', '20.92', '0.625', '0.301'],
@@ -146,7 +319,6 @@ const tables: Table[] = [
   },
   {
     name: 'Zero-shot',
-    note: 'The DL3DV-trained models evaluated on three unseen datasets without any fine-tuning, on GFM-estimated poses.',
     groups: ['MipNeRF360', 'Free', 'Hike'],
     rows: [
       ['LVSM', '19.18', '0.434', '0.448', '19.40', '0.533', '0.373', '18.24', '0.347', '0.453'],
@@ -203,44 +375,7 @@ function Numbers() {
           </tbody>
         </table>
       </div>
-      <p className={`text-[13px] ${MUTED}`}>{table.note} RaViS is best on every metric in this table.</p>
     </Pane>
-  )
-}
-
-// PSNR at the strongest level of each perturbation of the GFM geometry (600 RealEstate10K scenes).
-const perturbed: [string, number, number][] = [
-  ['No perturbation', 26.27, 28.28],
-  ['Pixel depth noise', 22.5, 25.88],
-  ['Missing target anchors', 25.84, 27.72],
-  ['Block outliers', 25.75, 27.05],
-  ['Low-frequency depth error', 25.18, 26.26],
-]
-const AXIS = [20, 29]
-
-function Bars() {
-  const width = (v: number) => `${((v - AXIS[0]) / (AXIS[1] - AXIS[0])) * 100}%`
-  return (
-    <div className="flex flex-col gap-3.5">
-      {perturbed.map(([name, pvsm, ours]) => (
-        <div key={name} className="grid grid-cols-1 items-center gap-x-4 gap-y-1 min-[640px]:grid-cols-[190px_1fr]">
-          <div className="text-[13.5px] font-medium">{name}</div>
-          <div className="flex flex-col gap-1">
-            {([['PVSM', pvsm, 'bg-[#5d6675]'], ['RaViS', ours, 'bg-orange-600']] as const).map(([who, value, colour]) => (
-              <div key={who} className="flex items-center gap-2">
-                <div className="h-[14px] flex-1 overflow-hidden rounded-full bg-white/[0.05]">
-                  <div className={`h-full rounded-full ${colour}`} style={{ width: width(value) }} />
-                </div>
-                <div className={`w-[92px] flex-none text-[12.5px] tabular-nums ${who === 'RaViS' ? 'font-bold text-white' : MUTED}`}>
-                  {who} {value.toFixed(2)}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-      <p className="text-[12px] text-[#8b97a8]">PSNR in dB. The bars start at {AXIS[0]} dB, not at zero.</p>
-    </div>
   )
 }
 
@@ -251,164 +386,273 @@ const bibtex = `@article{kim2026ravis,
   year    = {2026}
 }`
 
-const stats: [string, string][] = [
-  ['+1.4 dB', 'PSNR over the strongest baseline on RealEstate10K'],
-  ['up to +1.8 dB', 'PSNR on DL3DV with 2 to 16 context views'],
-  ['3 of 3', 'unseen datasets where it transfers best, zero-shot'],
+
+function Hero() {
+  const [ref, p] = useProgress()
+  return (
+    <header ref={ref} className="relative mx-auto grid min-h-[min(92vh,900px)] max-w-[1240px] grid-cols-1 items-center gap-8 px-6 pt-10 pb-8 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="relative z-40 flex flex-col items-start gap-5">
+        <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
+          <span>Under Review</span>
+        </GlassButton>
+        <h1 className="font-serif text-[clamp(34px,4.6vw,58px)] leading-[1.03] font-medium tracking-[-0.015em]">
+          Attend to the geometry, do not <Em>rasterize</Em> it.
+        </h1>
+        <p className={`max-w-[400px] font-mono text-[12.5px] leading-[1.75] ${MUTED}`}>
+          Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
+        </p>
+        <p className="text-[15px] text-[#d3d9e3]">
+          Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
+          <span className={`${LABEL} mt-1.5 block`}>POSTECH · * Equal contribution</span>
+        </p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
+          <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
+        </div>
+      </div>
+
+      {/* The wordmark in two lines with the subject in the gap: the upper line passes in front of it, the lower one behind. */}
+      <div aria-label="RaViS" className="relative h-[clamp(380px,62vw,680px)] select-none min-[900px]:h-[min(78vh,720px)]">
+        <div aria-hidden className="absolute top-[2%] right-0 z-30 font-serif text-[clamp(150px,23vw,330px)] leading-[0.8] font-medium tracking-[-0.04em] mix-blend-difference" style={{ transform: `translateY(${-p * 70}px)` }}>
+          Ra
+        </div>
+        <div className="absolute inset-y-0 right-[4%] left-0 z-20" style={{ transform: `translateY(${(0.5 - p) * 90}px)` }}>
+          <PointCloud noise={() => 0.012} className="h-full w-full" />
+        </div>
+        <div aria-hidden className="absolute right-0 bottom-[2%] z-10 font-serif text-[clamp(150px,23vw,330px)] leading-[0.8] font-medium tracking-[-0.04em] text-[#8f96a3]" style={{ transform: `translateY(${p * 90}px)` }}>
+          ViS
+        </div>
+        <div className={`${LABEL} absolute bottom-0 left-0 z-40 leading-[1.9]`}>
+          Estimated geometry · point cloud<br />Frozen VGGT-Ω · 205M trainable
+        </div>
+      </div>
+    </header>
+  )
+}
+
+// PSNR under per-pixel depth noise of growing strength (600 RealEstate10K scenes, poses and latents fixed).
+const levels: { sigma: number; pvsm: number; ours: number }[] = [
+  { sigma: 0, pvsm: 26.27, ours: 28.28 },
+  { sigma: 0.1, pvsm: 25.37, ours: 27.38 },
+  { sigma: 0.2, pvsm: 24.36, ours: 26.87 },
+  { sigma: 0.4, pvsm: 22.5, ours: 25.88 },
 ]
 
-export default function Ravis() {
+// Pinned: scrolling turns the depth noise up. The cloud is a drawing of that noise, the numbers are measured.
+function Study() {
+  const [ref, p] = useProgress(true)
+  const at = Math.min(levels.length - 1, Math.floor(p * levels.length))
+  const level = levels[at]
+  const noise = useRef(0)
+  noise.current = 0.012 + level.sigma * 0.5
+  const readout: [string, string, boolean][] = [
+    ['Depth noise', level.sigma.toFixed(1), false],
+    ['PVSM, rasterized', level.pvsm.toFixed(2) + ' dB', false],
+    ['RaViS, attended', level.ours.toFixed(2) + ' dB', true],
+    ['Gap', '+' + (level.ours - level.pvsm).toFixed(2) + ' dB', true],
+  ]
   return (
-    <div className="relative">
-      <Light />
-      <div className="mx-auto flex max-w-[1080px] flex-col gap-10 px-6 pt-8 pb-16 text-[15px] leading-[1.6]">
-        <header className="flex flex-col items-center gap-4 px-2 pt-10 pb-4 text-center">
-          <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
-            <span>Under Review</span>
-          </GlassButton>
-          <h1 className="font-serif text-[64px] leading-none font-semibold tracking-[-1.5px]">RaViS</h1>
-          <p className="max-w-[760px] font-serif text-[25px] leading-[1.25] font-medium tracking-[-0.3px]">Raster-Free View Synthesis with Point-Anchored Geometric Embeddings</p>
-          <p className="text-[16px] text-[#d3d9e3]">
-            Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
-            <span className="mt-0.5 block text-[13.5px] text-[#bcc4d0]">POSTECH · * Equal contribution</span>
-          </p>
-          <div className="flex flex-wrap justify-center gap-2 pt-1">
-            <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
-            <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
-          </div>
-        </header>
-
-        <Section title="TL;DR">
-          <Pane optics={PLAIN} radius={28} className="p-[22px]">
-            <p className="font-serif text-[21px] leading-[1.45]">
-              Geometry from a foundation model is never exact, and rasterizing it paints its errors straight into the image. <b className="font-semibold">RaViS attends to the geometry instead of rasterizing it</b>, so a transformer learns from data how far to trust each 3D cue.
+    <div ref={ref} className="relative h-[340vh]">
+      <div className="sticky top-0 mx-auto flex h-screen max-w-[1240px] flex-col justify-center gap-6 px-6 py-10">
+        <div id="study" className="flex items-center gap-4">
+          <span className={`${LABEL} flex-none whitespace-nowrap`}>04 — Study</span>
+          <Rule />
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-1 items-center gap-6 min-[900px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+          <div className="flex flex-col gap-4">
+            <h2 className="font-serif text-[clamp(28px,3.4vw,42px)] leading-[1.06] font-medium tracking-[-0.015em]">
+              Keep scrolling. The geometry gets <Em>worse</Em>.
+            </h2>
+            <p className={`max-w-[360px] font-mono text-[12.5px] leading-[1.75] ${MUTED}`}>
+              Noise is added to the GFM depth only. PVSM rasterizes it, RaViS attends to it.
             </p>
-          </Pane>
-          <div className="grid grid-cols-1 gap-[18px] min-[760px]:grid-cols-3">
-            {stats.map(([value, what]) => (
-              <Pane key={value} optics={PLAIN} radius={22} className="px-[22px] py-[18px]">
-                <div className="font-serif text-[31px] leading-[1.15] font-semibold tracking-[-0.5px]">{value}</div>
-                <div className={`text-sm ${MUTED}`}>{what}</div>
-              </Pane>
+            <div className="flex gap-1.5">
+              {levels.map((l, i) => (
+                <span key={l.sigma} className={`h-[3px] flex-1 ${i <= at ? 'bg-[#ff8a4c]' : 'bg-white/15'}`} />
+              ))}
+            </div>
+          </div>
+          <PointCloud noise={() => noise.current} className="h-[min(52vh,520px)] w-full" />
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-4 min-[900px]:grid-cols-4">
+          {readout.map(([label, value, strong]) => (
+            <div key={label} className="flex flex-col gap-1">
+              <span className={LABEL}>{label}</span>
+              <span className={`font-mono text-[clamp(20px,2.4vw,30px)] font-semibold tabular-nums ${strong ? 'text-white' : 'text-[#a9b4c4]'}`}>{value}</span>
+            </div>
+          ))}
+        </div>
+        <p className={`${LABEL} !normal-case !tracking-normal`}>Point cloud illustrative. PSNR measured at each level.</p>
+      </div>
+    </div>
+  )
+}
+
+const nav: [string, string][] = [['Idea', '#idea'], ['Method', '#method'], ['PAGE', '#page'], ['Study', '#study'], ['Videos', '#videos'], ['Numbers', '#numbers']]
+
+const cmpLabels = ['LVSM', 'LagerNVS', 'PVSM', 'RaViS (Ours)']
+
+export default function Ravis() {
+  const body = 'mx-auto flex max-w-[1240px] flex-col gap-9 px-6 py-[clamp(56px,9vw,120px)]'
+  const prose = `font-mono text-[12.5px] leading-[1.8] ${MUTED}`
+  return (
+    <div className="relative text-[15px] leading-[1.6]">
+      <Light />
+      <nav className="sticky top-0 z-50 border-b border-white/15 bg-black/70 backdrop-blur-md">
+        <div className="mx-auto flex h-12 max-w-[1240px] items-center justify-between gap-6 px-6">
+          <a href="#top" className="font-serif text-[20px] font-medium tracking-[-0.01em]">RaViS.</a>
+          <div className="hidden gap-6 min-[700px]:flex">
+            {nav.map(([name, href]) => (
+              <a key={href} href={href} className={`${LABEL} transition-colors hover:text-white`}>{name}</a>
             ))}
           </div>
-        </Section>
+        </div>
+      </nav>
+      <div id="top" />
+      <Hero />
 
-        <Section title="Attend to the geometry, do not rasterize it">
+      <section className={body}>
+        <Head id="idea" n="01" label="Idea">
+          Rasterizing estimated geometry copies its errors into the image. A <Em>hint</Em> for attention does not.
+        </Head>
+        <Reveal>
           <Pane optics={PLAIN} radius={28} className="flex flex-col gap-6 p-[22px]">
             <Flow label="RASTERIZATION-BASED SYNTHESIS">
-              <Node title="Estimated geometry">Poses and depth from a geometry foundation model, with small errors</Node>
+              <Node title="Estimated geometry" />
               <Arrow />
-              <Node title="Rasterize into the target view">Gaussians or a point-cloud image</Node>
+              <Node title="Rasterize into the target view" />
               <Arrow />
-              <Node title="Errors become pixels" tone="bad">Misaligned points show up as overlapping copies and holes</Node>
+              <Node title="Errors become pixels" tone="bad" />
             </Flow>
-            <div aria-hidden className="h-px bg-linear-to-r from-white/0 via-white/20 to-white/0" />
+            <Rule />
             <Flow label="RAVIS">
-              <Node title="Estimated geometry">The same poses and depth, the same errors</Node>
+              <Node title="Estimated geometry" />
               <Arrow />
-              <Node title="Guide attention only" tone="key">PAGE tells every attention layer how patches relate in 3D</Node>
+              <Node title="Guide attention only" tone="key" />
               <Arrow />
-              <Node title="Errors stay soft cues" tone="good">The geometry is never image content, so nothing is copied into the output</Node>
+              <Node title="Errors stay soft cues" tone="good" />
             </Flow>
           </Pane>
-        </Section>
+        </Reveal>
+      </section>
 
-        <Section title="Method">
-          <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
-            <Flow label="PIPELINE">
-              <Node title="Inputs">Multi-view context images and a target camera</Node>
-              <Arrow />
-              <Node title="Frozen GFM (VGGT-Ω)">One forward pass gives depth, cameras and image latents. No external camera parameters are used</Node>
-              <Arrow />
-              <Node title="Synthesis transformer" tone="key">Tokens are the latents plus Plücker rays. 3D points enter only through PAGE, in every attention layer</Node>
-              <Arrow />
-              <Node title="Target view" tone="good">Decoded straight from the target tokens</Node>
-            </Flow>
-            <p className={`text-sm ${MUTED}`}>
-              The context tokens carry features the GFM already computes while estimating geometry, a geometry feature fused by a trainable DPT decoder and an appearance feature from an early encoder layer, so no separate image encoder is needed. Target tokens carry only the rays of the target camera.
+      <section className={body}>
+        <Head id="method" n="02" label="Method">
+          One frozen foundation model, one transformer, and <Em>no rasterizer</Em> in between.
+        </Head>
+        <div className="grid grid-cols-1 gap-9 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <Reveal className="flex flex-col gap-6">
+            <Facts
+              rows={[
+                ['Geometry', 'Frozen VGGT-Ω', '1B'],
+                ['Trainable', 'Transformer + DPT decoder', '205M'],
+                ['Transformer', 'Decoder-only, 768 wide', '24 layers'],
+                ['Tokens', 'Per view', '32 × 32'],
+                ['Loss', 'RGB + perceptual', 'λ = 0.5'],
+              ]}
+            />
+          </Reveal>
+          <Reveal delay={0.07}>
+            <Pane optics={PLAIN} radius={28} className="flex h-full flex-col justify-center gap-5 p-[22px]">
+              <Flow label="PIPELINE">
+                <Node title="Inputs" />
+                <Arrow />
+                <Node title="Frozen GFM" />
+                <Arrow />
+                <Node title="Transformer" tone="key" />
+                <Arrow />
+                <Node title="Target view" tone="good" />
+              </Flow>
+            </Pane>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className={body}>
+        <Head id="page" n="03" label="PAGE">
+          Every patch is anchored at its <Em>own 3D point</Em>, not at its camera.
+        </Head>
+        <div className="grid grid-cols-1 items-center gap-9 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <Reveal className="flex flex-col gap-4">
+            <p className={prose}>
+              Two patches meet in attention through the relative rotation of their cameras and the relative position of their 3D points. No parameters, invariant to the global frame.
             </p>
-          </Pane>
-        </Section>
+          </Reveal>
+          <Reveal delay={0.07}>
+            <Pane optics={PLAIN} radius={28} className="p-[22px]">
+              <PageFigure />
+            </Pane>
+          </Reveal>
+        </div>
+      </section>
 
-        <Section title="Point-Anchored Geometric Embedding">
-          <Pane optics={PLAIN} radius={28} className="grid grid-cols-1 items-center gap-6 p-[22px] min-[860px]:grid-cols-[1fr_1.05fr]">
-            <div className="flex flex-col gap-3">
-              <p>
-                Earlier relative embeddings describe each token by its <i>camera</i>, so every pair of patches from two views shares one and the same term. PAGE anchors each token at the <b className="font-semibold">estimated 3D point of its own patch</b>.
-              </p>
-              <p className={MUTED}>
-                Two patches then meet in attention through two quantities, the relative rotation of their cameras and the position of one patch's point as seen from the other. Both stay unchanged when the whole scene is rotated or moved, so the arbitrary global frame of the GFM does not matter.
-              </p>
-              <p className={MUTED}>
-                The embedding has no parameters, is computed once from the GFM output and plugs into standard attention. Target patches get their anchor from projected context depth, and fall back to the camera center where no point lands.
-              </p>
-            </div>
-            <PageFigure />
-          </Pane>
-        </Section>
+      <Study />
 
-        <Section title="Comparison along camera paths">
+      <section className={body}>
+        <Head id="videos" n="05" label="Videos">
+          The same camera path, four methods. Watch the <Em>fine structure</Em>.
+        </Head>
+        <Reveal>
           <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
-            <p className={`text-sm ${MUTED}`}>
-              All four methods render the same 90-frame path, from a context view through a real target view to another context view, with a fixed context set. The first three scenes are DL3DV with 4 context views, the last two RealEstate10K with 2.
-            </p>
+            <p className={prose}>DL3DV with 4 context views, then RealEstate10K with 2.</p>
             {['cmp_1', 'cmp_2', 'cmp_3'].map((name) => (
-              <Clip key={name} file={name + '.mp4'} crop={1804 / 256} labels={['LVSM', 'LagerNVS', 'PVSM', 'RaViS (Ours)']} />
+              <Clip key={name} file={name + '.mp4'} crop={1804 / 256} labels={cmpLabels} />
             ))}
             <div className="grid grid-cols-1 gap-5 min-[860px]:grid-cols-2">
               {['cmp_4', 'cmp_5'].map((name) => (
-                <Clip key={name} file={name + '.mp4'} crop={1036 / 256} labels={['LVSM', 'LagerNVS', 'PVSM', 'RaViS (Ours)']} />
+                <Clip key={name} file={name + '.mp4'} crop={1036 / 256} labels={cmpLabels} />
               ))}
             </div>
           </Pane>
-        </Section>
-
-        <Section title="What the geometry looks like">
-          <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
-            <p className={`text-sm ${MUTED}`}>
-              Two context views and the GFM predictions are computed once and kept fixed while only the target camera moves. The projected context depth has holes and errors, and the red patches have no 3D point at all, yet the rendering stays clean.
-            </p>
-            <div className="grid grid-cols-1 gap-5 min-[860px]:grid-cols-2">
+        </Reveal>
+        <div className="grid grid-cols-1 gap-9 min-[900px]:grid-cols-2">
+          <Reveal>
+            <Pane optics={PLAIN} radius={28} className="flex h-full flex-col gap-5 p-[22px]">
+              <span className={LABEL}>What the geometry looks like</span>
+              <p className={prose}>Red patches have no 3D point at all.</p>
               {['re10k_traj_1', 're10k_traj_3', 're10k_traj_4', 're10k_traj_6'].map((name) => (
                 <Clip key={name} file={name + '.mp4'} crop={3} labels={['RaViS (Ours)', 'Projected depth', 'Fallback patches']} />
               ))}
-            </div>
-          </Pane>
-        </Section>
-
-        <Section title="Zero-shot on unseen datasets">
-          <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
-            <p className={`text-sm ${MUTED}`}>
-              The DL3DV-trained model on MipNeRF360 and Free without fine-tuning. Each frame is rendered from its 4 nearest of 16 context views, and a red border marks the frames where that set has just changed.
-            </p>
-            <div className="grid grid-cols-1 gap-5 min-[860px]:grid-cols-2">
+            </Pane>
+          </Reveal>
+          <Reveal delay={0.07}>
+            <Pane optics={PLAIN} radius={28} className="flex h-full flex-col gap-5 p-[22px]">
+              <span className={LABEL}>Zero-shot on unseen datasets</span>
+              <p className={prose}>Trained on DL3DV only. A red border marks a change of context views.</p>
               {['zs_mipnerf360_garden', 'zs_mipnerf360_kitchen', 'zs_free_road'].map((name) => (
                 <Clip key={name} file={name + '.mp4'} crop={902 / 256} labels={['RaViS (Ours)', 'Ground truth']} />
               ))}
-            </div>
-          </Pane>
-        </Section>
+            </Pane>
+          </Reveal>
+        </div>
+      </section>
 
-        <Section title="Numbers">
+      <section className={body}>
+        <Head id="numbers" n="06" label="Numbers">
+          Best on <Em>every metric</Em> of five benchmarks, with estimated cameras only.
+        </Head>
+        <Reveal>
+          <Facts
+            rows={[
+              ['RealEstate10K', 'PSNR over the best baseline', 'at least +1.4 dB'],
+              ['DL3DV', '2 to 16 context views', '+1.0 to +1.8 dB'],
+              ['Zero-shot', 'MipNeRF360 / Free / Hike', '+1.39 / +1.65 / +0.96 dB'],
+            ]}
+          />
+        </Reveal>
+        <Reveal>
           <Numbers />
-        </Section>
+        </Reveal>
+      </section>
 
-        <Section title="When the geometry gets worse">
-          <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
-            <p className={`text-sm ${MUTED}`}>
-              Errors are injected into the GFM geometry only, with poses and latent features fixed, and compared against PVSM, which conditions on a rasterized point cloud of the same geometry. Shown at the strongest level of each perturbation.
-            </p>
-            <Bars />
-          </Pane>
-        </Section>
-
-        <Section title="BibTeX">
-          <Pane optics={PLAIN} radius={22} className="px-[22px] py-[18px]">
-            <pre className="overflow-x-auto text-[13px] leading-[1.6] text-[#c3cbd7]">{bibtex}</pre>
-          </Pane>
-        </Section>
-      </div>
+      <footer className="mx-auto flex max-w-[1240px] flex-col gap-6 overflow-hidden px-6 pt-10">
+        <div className="flex items-center gap-4">
+          <span className={`${LABEL} flex-none whitespace-nowrap`}>07 — BibTeX</span>
+          <Rule />
+        </div>
+        <pre className="overflow-x-auto font-mono text-[12.5px] leading-[1.7] text-[#c3cbd7]">{bibtex}</pre>
+        <div aria-hidden className="-mb-[0.19em] text-center font-serif text-[clamp(120px,30vw,420px)] leading-[0.8] font-medium tracking-[-0.04em] text-[#2a2e36] select-none">RaViS</div>
+      </footer>
     </div>
   )
 }
