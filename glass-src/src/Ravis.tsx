@@ -601,12 +601,10 @@ function Hero() {
       </h1>
       <p className="text-[17px] text-[#d3d9e3]">
         Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
-        <span className={`${LABEL} mt-1.5 block`}>POSTECH · * Equal contribution</span>
+        <span className={`${LABEL} mt-1.5 block`}>* Equal contribution</span>
+        <span className="mt-3 block text-[19px] font-medium text-white">POSTECH</span>
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-        <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !font-extrabold text-white">
-          <span>Under Review</span>
-        </GlassButton>
         <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
         <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
       </div>
