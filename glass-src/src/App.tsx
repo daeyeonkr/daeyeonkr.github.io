@@ -45,7 +45,7 @@ const pubs: Pub[] = [
     authors: ['Daeyeon Kim*', 'Jinhyeok Kim*', 'Sunghyun Cho'],
     note: '* Equal contribution',
     links: [
-      { label: 'Project', href: '#' },
+      { label: 'Project', href: '/publication/ravis/' },
       { label: 'Paper', href: '#' },
       { label: 'Code', href: '#' },
     ],
