@@ -404,7 +404,6 @@ function IdeaFigure() {
     c.addEventListener('pointerup', up)
     c.addEventListener('pointercancel', up)
     const picks = [0.31 * SH * SW + 0.3 * SW, 0.62 * SH * SW + 0.72 * SW, 0.86 * SH * SW + 0.42 * SW, 0.2 * SH * SW + 0.62 * SW, 0.55 * SH * SW + 0.12 * SW].map(k => Math.floor(k / SW) * SW + Math.round(k % SW))
-    const hints = Array.from({ length: 420 }, () => Math.floor(Math.random() * n))
     const spot = [0, 0]
     // Where source point k lands in a view when its depth is off by `amp`. False if behind the camera.
     const land = (v: View, k: number, amp: number, w = W, h = H) => {
@@ -463,17 +462,12 @@ function IdeaFigure() {
       ca.putImageData(ia, 0, 0)
       cb.putImageData(ib, 0, 0)
       cc.putImageData(ic, 0, 0)
-      // The same noisy points over the clean picture: they drift, the picture does not.
+      // A few of the noisy points over the clean picture, each tied to where it truly belongs.
       const ratio = Math.min(2, window.devicePixelRatio || 1)
       const ow = Math.round(o.clientWidth * ratio), oh = Math.round(o.clientHeight * ratio)
       if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh }
       const sx = ow / W, sy = oh / H
       co.clearRect(0, 0, ow, oh)
-      co.fillStyle = 'rgba(255,138,76,0.6)'
-      for (const k of hints) {
-        if (!land(v, k, amp)) continue
-        co.fillRect(spot[0] * sx - ratio, spot[1] * sy - ratio, 2 * ratio, 2 * ratio)
-      }
       co.lineWidth = 1.5 * ratio
       for (const k of picks) {
         if (!land(v, k, amp)) continue
@@ -486,7 +480,6 @@ function IdeaFigure() {
         co.beginPath(); co.arc(hx, hy, 4 * ratio, 0, 7); co.fill()
         co.strokeStyle = '#fff'
         co.beginPath(); co.arc(gx, gy, 6 * ratio, 0, 7); co.stroke()
-        co.fillStyle = 'rgba(255,138,76,0.6)'
       }
     }
     frame = requestAnimationFrame(draw)
