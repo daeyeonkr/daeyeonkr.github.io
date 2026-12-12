@@ -661,9 +661,28 @@ function WhaleFigure() {
     let frame = 0, visible = true
     const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
     watch.observe(main)
+    // point at the spot nearest (x, y) in photo k
+    const choose = (k: number, x: number, y: number) => {
+      const s = seen[k]
+      let hit = -1, gap = 0.09
+      for (let i = 0; i < c.n; i++) {
+        if (!s.front[i]) continue
+        const d = Math.hypot(s.xy[2 * i] - x, (s.xy[2 * i + 1] - y) * 0.75)
+        if (d < gap) { gap = d; hit = i }
+      }
+      if (hit < 0 || hit === pick) return
+      pick = hit; dirty = true
+      setHidden(seen[1 - k].front[hit] ? -1 : 1 - k)
+    }
+    let touched = -1e9, stepped = 0
     const loop = (time: number) => {
       frame = requestAnimationFrame(loop)
       if (!visible) return
+      // left alone, the spot drifts slowly across view i
+      if (!still && time - touched > 2500 && time - stepped > 80) {
+        stepped = time
+        choose(0, 0.02 + 0.6 * Math.sin(time * 0.00019), -0.12 + 0.42 * Math.sin(time * 0.00029 + 1))
+      }
       photos.forEach(fit)
       if (dirty) { dirty = false; drawPhoto(0); drawPhoto(1) }
       drawMain(time)
@@ -673,16 +692,8 @@ function WhaleFigure() {
       const move = (event: PointerEvent) => {
         const box = canvas.getBoundingClientRect()
         const x = ((event.clientX - box.left) / box.width) * 2 - 1, y = 1 - ((event.clientY - box.top) / box.height) * 2
-        const s = seen[k]
-        let hit = -1, gap = 0.09
-        for (let i = 0; i < c.n; i++) {
-          if (!s.front[i]) continue
-          const d = Math.hypot(s.xy[2 * i] - x, (s.xy[2 * i + 1] - y) * 0.75)
-          if (d < gap) { gap = d; hit = i }
-        }
-        if (hit < 0 || hit === pick) return
-        pick = hit; dirty = true
-        setHidden(seen[1 - k].front[hit] ? -1 : 1 - k)
+        touched = performance.now()
+        choose(k, x, y)
       }
       canvas.addEventListener('pointermove', move)
       canvas.addEventListener('pointerdown', move)
