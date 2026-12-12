@@ -830,8 +830,8 @@ export default function Ravis() {
 
       <section className={body}>
         <Head id="page" n="02" label="PAGE">
-          <span className="min-[900px]:whitespace-nowrap">PAGE anchors every patch at its <Em>own 3D point</Em>.</span>
-          <span className="mt-4 block font-mono text-[15px] leading-normal font-medium tracking-[0.04em] text-[#7fe3a8]">Point-Anchored Geometric Embeddings</span>
+          <span className="min-[900px]:whitespace-nowrap"><Em>Point-Anchored</Em> Geometric Embeddings</span>
+          <span className={`mt-4 block font-sans text-[16px] leading-normal font-normal tracking-normal ${MUTED}`}>Every patch is anchored at its own 3D point, not at its camera.</span>
         </Head>
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="p-[22px]">
