@@ -797,7 +797,7 @@ function Hero() {
       <h1 className="font-serif text-[clamp(17px,2.3vw,31px)] leading-[1.15] font-medium tracking-[-0.01em] text-[#d3d9e3] min-[700px]:whitespace-nowrap">
         Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
       </h1>
-      <p className="text-[17px] text-[#d3d9e3]">
+      <p className="text-[19px] font-semibold text-white">
         <a href="https://daeyeonkr.github.io/" className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white">Daeyeon Kim</a>*, Jinhyeok Kim*,{' '}
         <a href="https://www.scho.pe.kr/home" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white">Sunghyun Cho</a>
         <span className={`${LABEL} mt-1.5 block`}>* Equal contribution</span>
