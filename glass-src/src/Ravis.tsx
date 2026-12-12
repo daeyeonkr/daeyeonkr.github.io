@@ -661,8 +661,8 @@ function WhaleFigure() {
   }, [])
   return (
     <div className="flex flex-col gap-4">
-      <canvas ref={refs[0]} aria-label="A whale floating between two cameras, with a line from one point on it to each camera" className="aspect-[16/9] w-full" />
-      <div className="grid grid-cols-2 gap-4">
+      <canvas ref={refs[0]} aria-label="A whale floating between two cameras, with a line from one point on it to each camera" className="mx-auto aspect-[16/9] w-full max-w-[900px]" />
+      <div className="mx-auto grid w-full max-w-[900px] grid-cols-2 gap-4">
         {['View i', 'View j'].map((name, k) => (
           <figure key={name} className="flex flex-col gap-2">
             <canvas ref={refs[k + 1]} aria-label={`The photo taken by ${name}`} className="aspect-[4/3] w-full cursor-crosshair touch-none rounded-[12px] border" style={{ borderColor: TINTS[k] + '88' }} />
@@ -1023,18 +1023,16 @@ export default function Ravis() {
         <Head id="page" n="02" label="PAGE">
           Every patch is anchored at its <Em>own 3D point</Em>, not at its camera.
         </Head>
-        <div className="grid grid-cols-1 items-center gap-9 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <Reveal className="flex flex-col gap-4">
-            <p className={prose}>
-              Two patches meet in attention through the relative rotation of their cameras and the relative position of their 3D points. No parameters, invariant to the global frame.
-            </p>
-          </Reveal>
-          <Reveal delay={0.07}>
-            <Pane optics={PLAIN} radius={28} className="p-[22px]">
-              <WhaleFigure />
-            </Pane>
-          </Reveal>
-        </div>
+        <Reveal>
+          <Pane optics={PLAIN} radius={28} className="p-[22px]">
+            <WhaleFigure />
+          </Pane>
+        </Reveal>
+        <Reveal delay={0.07}>
+          <p className={`${prose} mx-auto mt-7 max-w-[720px] text-center`}>
+            Two patches meet in attention through the relative rotation of their cameras and the relative position of their 3D points. No parameters, invariant to the global frame.
+          </p>
+        </Reveal>
       </section>
 
       <Study />
