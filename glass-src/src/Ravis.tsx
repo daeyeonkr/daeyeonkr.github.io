@@ -1049,7 +1049,7 @@ export default function Ravis() {
 
       <section className={body}>
         <Head id="idea" n="01" label="Idea">
-          Rasterizing estimated geometry copies its errors into the image. A <Em>hint</Em> for attention does not.
+          Rasterizing estimated geometry copies its errors into the image. <span className="whitespace-nowrap">A <Em>hint</Em></span> for attention does not.
         </Head>
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="p-[22px]">
