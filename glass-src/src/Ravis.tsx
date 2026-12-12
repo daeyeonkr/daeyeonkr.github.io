@@ -307,6 +307,154 @@ function Flow({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+// One small scene, seen from a camera that drifts. Left: the source photo's points, with depth noise
+// that swells and fades, splatted into the new view. Right: the same view without that step.
+function IdeaFigure() {
+  const left = useRef<HTMLCanvasElement>(null)
+  const right = useRef<HTMLCanvasElement>(null)
+  const meter = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const a = left.current, b = right.current
+    const ca = a?.getContext('2d'), cb = b?.getContext('2d')
+    if (!a || !b || !ca || !cb) return
+    const W = 360, H = 240, SW = 240, SH = 160, TX = 0.42, TY = TX * H / W
+    a.width = b.width = W
+    a.height = b.height = H
+    const L = unit([0.5, 1, 0.6])
+    const balls = [[-0.9, 0.7, -0.6, 0.7, 1, 0.54, 0.3], [1.05, 0.5, 0.4, 0.5, 0.56, 0.89, 1]]
+    const out = [0, 0, 0, 0]
+    const ball = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, s: number[]) => {
+      const cx = ox - s[0], cy = oy - s[1], cz = oz - s[2]
+      const half = cx * dx + cy * dy + cz * dz
+      const disc = half * half - (cx * cx + cy * cy + cz * cz - s[3] * s[3])
+      if (disc < 0) return -1
+      const t = -half - Math.sqrt(disc)
+      return t > 1e-3 ? t : -1
+    }
+    // Colour and distance along a unit ray, written into `out`.
+    const trace = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number) => {
+      let t = 1e9, r = 0, g = 0, bl = 0, nx = 0, ny = 1, nz = 0, floor = false
+      for (const s of balls) {
+        const tb = ball(ox, oy, oz, dx, dy, dz, s)
+        if (tb > 0 && tb < t) {
+          t = tb
+          nx = (ox + dx * t - s[0]) / s[3]; ny = (oy + dy * t - s[1]) / s[3]; nz = (oz + dz * t - s[2]) / s[3]
+          r = s[4]; g = s[5]; bl = s[6]
+        }
+      }
+      if (dy < 0) {
+        const tf = -oy / dy
+        if (tf < t) {
+          t = tf; nx = 0; ny = 1; nz = 0; floor = true
+          const dark = (Math.floor((ox + dx * t) * 1.2) + Math.floor((oz + dz * t) * 1.2)) & 1
+          r = dark ? 0.36 : 0.62; g = dark ? 0.4 : 0.66; bl = dark ? 0.47 : 0.72
+        }
+      }
+      if (dz < 0) {
+        const tw = (-3 - oz) / dz
+        if (tw < t) {
+          t = tw; nx = 0; ny = 0; nz = 1; floor = false
+          const y = oy + dy * t
+          const k = (Math.sin((ox + dx * t) * 3) > 0 ? 1 : 0.8) * (y > 1.7 && y < 1.9 ? 1.5 : 1)
+          r = 0.3 * k; g = 0.34 * k; bl = 0.42 * k
+        }
+      }
+      if (t > 1e8) { out[0] = 10; out[1] = 13; out[2] = 18; out[3] = 20; return }
+      let light = 0.38 + 0.62 * Math.max(0, nx * L[0] + ny * L[1] + nz * L[2])
+      if (floor) {
+        const px = ox + dx * t, pz = oz + dz * t
+        for (const s of balls) if (ball(px, 0.001, pz, L[0], L[1], L[2], s) > 0) light *= 0.55
+      }
+      out[0] = 255 * r * light; out[1] = 255 * g * light; out[2] = 255 * bl * light; out[3] = t
+    }
+    const to: V3 = [0, 0.6, -0.5]
+    const src = lookAt([0, 1.1, 4], to, TX, TY)
+    const n = SW * SH
+    const org = src.at
+    const dir = new Float32Array(3 * n), dist = new Float32Array(n), err = new Float32Array(n), col = new Uint8Array(3 * n)
+    for (let j = 0; j < SH; j++) for (let i = 0; i < SW; i++) {
+      const k = j * SW + i, u = (i + 0.5) / SW, v = (j + 0.5) / SH
+      const x = (2 * u - 1) * TX, y = (1 - 2 * v) * TY
+      const d = unit(add(add(src.f, src.r, x), src.u, y))
+      trace(org[0], org[1], org[2], d[0], d[1], d[2])
+      dir.set(d, 3 * k)
+      dist[k] = out[3]
+      col[3 * k] = out[0]; col[3 * k + 1] = out[1]; col[3 * k + 2] = out[2]
+      err[k] = 0.6 * Math.sin(u * 9 + 1) * Math.sin(v * 7 + 2) + 0.4 * Math.sin(u * 23 + v * 17) + 1.4 * (Math.random() - 0.5)
+    }
+    const ia = ca.createImageData(W, H), ib = cb.createImageData(W, H)
+    const depth = new Float32Array(W * H)
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0
+    let visible = true
+    const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+    seen.observe(a)
+    const draw = (now: number) => {
+      if (!still) frame = requestAnimationFrame(draw)
+      if (!visible) return
+      const time = still ? 2600 : now
+      const amp = 0.5 - 0.5 * Math.cos(time * 0.0007)
+      if (meter.current) meter.current.style.width = `${Math.round(amp * 100)}%`
+      const v = lookAt([0.32 * Math.sin(time * 0.0005), 1.1 + 0.08 * Math.sin(time * 0.0008), 4], to, TX, TY)
+      const A = ia.data, B = ib.data
+      for (let i = 0; i < W * H; i++) { A[4 * i] = 10; A[4 * i + 1] = 13; A[4 * i + 2] = 18; A[4 * i + 3] = 255 }
+      depth.fill(1e9)
+      for (let k = 0; k < n; k++) {
+        const t = dist[k] * (1 + err[k] * amp * 0.17)
+        const x = org[0] + dir[3 * k] * t - v.at[0], y = org[1] + dir[3 * k + 1] * t - v.at[1], z = org[2] + dir[3 * k + 2] * t - v.at[2]
+        const far = x * v.f[0] + y * v.f[1] + z * v.f[2]
+        if (far < 0.2) continue
+        const cx = Math.round(((x * v.r[0] + y * v.r[1] + z * v.r[2]) / far / TX * 0.5 + 0.5) * W)
+        const cy = Math.round((0.5 - (x * v.u[0] + y * v.u[1] + z * v.u[2]) / far / TY * 0.5) * H)
+        for (let dy = 0; dy <= 1; dy++) for (let dx = 0; dx <= 1; dx++) {
+          const px = cx + dx, py = cy + dy
+          if (px < 0 || py < 0 || px >= W || py >= H) continue
+          const q = py * W + px
+          if (far >= depth[q]) continue
+          depth[q] = far
+          A[4 * q] = col[3 * k]; A[4 * q + 1] = col[3 * k + 1]; A[4 * q + 2] = col[3 * k + 2]
+        }
+      }
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const x = (2 * (i + 0.5) / W - 1) * TX, y = (1 - 2 * (j + 0.5) / H) * TY
+        const dx = v.f[0] + v.r[0] * x + v.u[0] * y, dy = v.f[1] + v.r[1] * x + v.u[1] * y, dz = v.f[2] + v.r[2] * x + v.u[2] * y
+        const l = Math.hypot(dx, dy, dz)
+        trace(v.at[0], v.at[1], v.at[2], dx / l, dy / l, dz / l)
+        const q = 4 * (j * W + i)
+        B[q] = out[0]; B[q + 1] = out[1]; B[q + 2] = out[2]; B[q + 3] = 255
+      }
+      ca.putImageData(ia, 0, 0)
+      cb.putImageData(ib, 0, 0)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => { cancelAnimationFrame(frame); seen.disconnect() }
+  }, [])
+  const shot = 'aspect-[3/2] w-full rounded-[14px] border border-white/10 bg-[#0a0d12]'
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
+        <figure className="flex flex-col gap-2.5">
+          <div className={LABEL}>Rasterized</div>
+          <canvas ref={left} aria-hidden className={shot} />
+          <figcaption className="text-[15px] font-semibold text-[#ff8f82]">Errors become pixels</figcaption>
+        </figure>
+        <figure className="flex flex-col gap-2.5">
+          <div className={LABEL}>Attended, RaViS</div>
+          <canvas ref={right} aria-hidden className={shot} />
+          <figcaption className="text-[15px] font-semibold text-[#7fe3a8]">Errors stay soft cues</figcaption>
+        </figure>
+      </div>
+      <div className="flex items-center gap-4">
+        <div className={`${LABEL} flex-none`}>Depth noise</div>
+        <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+          <div ref={meter} className="h-full w-0 rounded-full bg-[#ff8a4c]" />
+        </div>
+        <div className={`${LABEL} hidden flex-none min-[560px]:block`}>Illustrative</div>
+      </div>
+    </div>
+  )
+}
+
 // The whale, two cameras, and the photo each camera takes. Point at a spot in one photo and the same
 // 3D point lights up in the other, with a line from it to each camera.
 type View = { at: V3; f: V3; r: V3; u: V3; tx: number; ty: number }
@@ -830,22 +978,8 @@ export default function Ravis() {
           Rasterizing estimated geometry copies its errors into the image. A <Em>hint</Em> for attention does not.
         </Head>
         <Reveal>
-          <Pane optics={PLAIN} radius={28} className="flex flex-col gap-6 p-[22px]">
-            <Flow label="RASTERIZATION-BASED SYNTHESIS">
-              <Node title="Estimated geometry" />
-              <Arrow />
-              <Node title="Rasterize into the target view" />
-              <Arrow />
-              <Node title="Errors become pixels" tone="bad" />
-            </Flow>
-            <Rule />
-            <Flow label="RAVIS">
-              <Node title="Estimated geometry" />
-              <Arrow />
-              <Node title="Guide attention only" tone="key" />
-              <Arrow />
-              <Node title="Errors stay soft cues" tone="good" />
-            </Flow>
+          <Pane optics={PLAIN} radius={28} className="p-[22px]">
+            <IdeaFigure />
           </Pane>
         </Reveal>
       </section>
