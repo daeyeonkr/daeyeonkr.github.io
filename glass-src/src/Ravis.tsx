@@ -505,6 +505,41 @@ const see = (v: View, p: V3): V3 => {
 
 const TINTS = ['#8fe4ff', '#ffb37a']
 
+// The two balls on a checkered slab from the Idea figure, as coloured points.
+type Scene = { pos: Float32Array; col: Float32Array; n: number }
+let balls: Scene | undefined
+function buildBalls(): Scene {
+  let seed = 4127
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+  const pos: number[] = [], col: number[] = []
+  const sun = unit([0.45, 1, 0.55])
+  const set = [[-0.75, 0.05, -0.15, 0.6, 1, 0.54, 0.3], [0.8, -0.13, 0.4, 0.42, 0.56, 0.89, 1]]
+  const FLOOR = -0.55
+  for (let k = 0; k < 20000; k++) {
+    const x = -1.75 + 3.4 * rnd(), z = -1.2 + 2.5 * rnd()
+    let light = 0.95
+    for (const b of set) {
+      // is the way to the sun blocked by this ball?
+      const c: V3 = [x - b[0], FLOOR - b[1], z - b[2]]
+      const half = dot3(c, sun), disc = half * half - (dot3(c, c) - b[3] * b[3])
+      if (disc > 0 && -half - Math.sqrt(disc) > 0) light *= 0.5
+    }
+    const dark = (Math.floor((x + 4) * 2) + Math.floor((z + 4) * 2)) & 1
+    pos.push(x, FLOOR, z)
+    col.push((dark ? 0.36 : 0.62) * light, (dark ? 0.4 : 0.66) * light, (dark ? 0.47 : 0.72) * light)
+  }
+  for (const b of set) {
+    for (let k = 0; k < 26000 * b[3] * b[3]; k++) {
+      const y = 2 * rnd() - 1, a = 6.2832 * rnd(), r = Math.sqrt(1 - y * y)
+      const n: V3 = [r * Math.cos(a), y, r * Math.sin(a)]
+      const light = 0.34 + 0.66 * Math.max(0, dot3(n, sun))
+      pos.push(b[0] + n[0] * b[3], b[1] + n[1] * b[3], b[2] + n[2] * b[3])
+      col.push(b[4] * light, b[5] * light, b[6] * light)
+    }
+  }
+  return { pos: new Float32Array(pos), col: new Float32Array(col), n: pos.length / 3 }
+}
+
 function WhaleFigure() {
   const refs = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)]
   const [hidden, setHidden] = useState(-1)
@@ -512,7 +547,7 @@ function WhaleFigure() {
     const canvases = refs.map((r) => r.current)
     if (canvases.some((c) => !c)) return
     const [main, ...photos] = canvases as HTMLCanvasElement[]
-    const c = (cloud ??= buildCloud())
+    const c = (balls ??= buildBalls())
     const at = (i: number): V3 => [c.pos[3 * i], c.pos[3 * i + 1], c.pos[3 * i + 2]]
     const cams = [lookAt([-2.3, 0.5, 3.3], [-0.1, 0, 0], 0.5, 0.375), lookAt([2.6, 1.1, 2.5], [-0.1, 0, 0], 0.5, 0.375)]
     // what each camera sees: where every point lands, which points are in front, and far-to-near order
@@ -531,15 +566,12 @@ function WhaleFigure() {
       const order = Array.from({ length: c.n }, (_, i) => i).sort((a, b) => depth[b] - depth[a])
       return { xy, depth, front, order }
     })
-    const colour = (i: number, light = 1) => {
-      const g = Math.min(255, 255 * c.shade[i] * light)
-      return `rgb(${Math.round(g * (0.62 + 0.3 * c.pale[i]))},${Math.round(g * (0.78 + 0.18 * c.pale[i]))},${Math.round(g)})`
-    }
+    const colour = (i: number, light = 1) => `rgb(${Math.round(255 * c.col[3 * i] * light)},${Math.round(255 * c.col[3 * i + 1] * light)},${Math.round(255 * c.col[3 * i + 2] * light)})`
     // start on a spot both cameras can see
     let pick = 0, best = 1e9
     for (let i = 0; i < c.n; i++) {
       if (!seen[0].front[i] || !seen[1].front[i]) continue
-      const d = Math.hypot(c.pos[3 * i] - 0.55, c.pos[3 * i + 1] - 0.2, c.pos[3 * i + 2] - 0.35)
+      const d = Math.hypot(c.pos[3 * i] + 0.6, c.pos[3 * i + 1] - 0.5, c.pos[3 * i + 2] - 0.3)
       if (d < best) { best = d; pick = i }
     }
     let dirty = true
@@ -563,7 +595,7 @@ function WhaleFigure() {
       const sky = ctx.createLinearGradient(0, 0, 0, h)
       sky.addColorStop(0, '#16202e'); sky.addColorStop(1, '#090d14')
       ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h)
-      const s = seen[k], dot = Math.max(1.5, w / 190)
+      const s = seen[k], dot = Math.max(1.5, w / 160)
       for (const i of s.order) {
         ctx.fillStyle = colour(i)
         ctx.fillRect(((s.xy[2 * i] + 1) / 2) * w - dot / 2, ((1 - s.xy[2 * i + 1]) / 2) * h - dot / 2, dot, dot)
@@ -590,16 +622,16 @@ function WhaleFigure() {
       const px = (p: V3): [number, number] => { const [x, y] = see(view, p); return [((x + 1) / 2) * w, ((1 - y) / 2) * h] }
       const path = (list: V3[], close = false) => { ctx.beginPath(); list.forEach((p, k) => { const [x, y] = px(p); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }); if (close) ctx.closePath() }
       ctx.clearRect(0, 0, w, h)
-      // a floor far below, and the whale's shadow on it
+      // a floor far below, and the slab's shadow on it
       ctx.lineWidth = ratio
       ctx.strokeStyle = 'rgba(255,255,255,0.1)'
       for (let k = -5; k <= 5; k++) { path([[k, -1.5, -3], [k, -1.5, 5]]); ctx.stroke(); if (k >= -3) { path([[-5, -1.5, k], [5, -1.5, k]]); ctx.stroke() } }
       ctx.fillStyle = 'rgba(0,0,0,0.55)'
       const ring: V3[] = []
-      for (let a = 0; a < 6.2832; a += 0.3) ring.push([-0.2 + 1.7 * Math.cos(a), -1.5, 0.6 * Math.sin(a)])
+      for (let a = 0; a < 6.2832; a += 0.3) ring.push([-0.05 + 1.9 * Math.cos(a), -1.5, 0.05 + 1.3 * Math.sin(a)])
       path(ring, true); ctx.fill()
-      const bob = still ? 0 : 0.05 * Math.sin(time * 0.0009)
-      const dot = Math.max(1.2, w / 520)
+      const bob = 0
+      const dot = Math.max(1.2, w / 420)
       for (let i = 0; i < c.n; i++) {
         const [x, y] = px([c.pos[3 * i], c.pos[3 * i + 1] + bob, c.pos[3 * i + 2]])
         ctx.fillStyle = colour(i, 0.9)
@@ -661,7 +693,7 @@ function WhaleFigure() {
   }, [])
   return (
     <div className="flex flex-col gap-4">
-      <canvas ref={refs[0]} aria-label="A whale floating between two cameras, with a line from one point on it to each camera" className="mx-auto aspect-[16/9] w-full max-w-[900px]" />
+      <canvas ref={refs[0]} aria-label="Two balls on a checkered slab between two cameras, with a line from one point to each camera" className="mx-auto aspect-[16/9] w-full max-w-[900px]" />
       <div className="mx-auto grid w-full max-w-[900px] grid-cols-2 gap-4">
         {['View i', 'View j'].map((name, k) => (
           <figure key={name} className="flex flex-col gap-2">
