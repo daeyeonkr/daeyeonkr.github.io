@@ -312,14 +312,16 @@ function Flow({ label, children }: { label: string; children: ReactNode }) {
 function IdeaFigure() {
   const left = useRef<HTMLCanvasElement>(null)
   const right = useRef<HTMLCanvasElement>(null)
+  const middle = useRef<HTMLCanvasElement>(null)
+  const over = useRef<HTMLCanvasElement>(null)
   const meter = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const a = left.current, b = right.current
-    const ca = a?.getContext('2d'), cb = b?.getContext('2d')
-    if (!a || !b || !ca || !cb) return
+    const a = left.current, b = right.current, c = middle.current, o = over.current
+    const ca = a?.getContext('2d'), cb = b?.getContext('2d'), cc = c?.getContext('2d'), co = o?.getContext('2d')
+    if (!a || !b || !c || !o || !ca || !cb || !cc || !co) return
     const W = 360, H = 240, SW = 240, SH = 160, TX = 0.42, TY = TX * H / W
-    a.width = b.width = W
-    a.height = b.height = H
+    a.width = b.width = c.width = W
+    a.height = b.height = c.height = H
     const L = unit([0.5, 1, 0.6])
     const balls = [[-0.9, 0.7, -0.6, 0.7, 1, 0.54, 0.3], [1.05, 0.5, 0.4, 0.5, 0.56, 0.89, 1]]
     const out = [0, 0, 0, 0]
@@ -382,8 +384,40 @@ function IdeaFigure() {
       col[3 * k] = out[0]; col[3 * k + 1] = out[1]; col[3 * k + 2] = out[2]
       err[k] = 0.6 * Math.sin(u * 9 + 1) * Math.sin(v * 7 + 2) + 0.4 * Math.sin(u * 23 + v * 17) + 1.4 * (Math.random() - 0.5)
     }
-    const ia = ca.createImageData(W, H), ib = cb.createImageData(W, H)
+    const ia = ca.createImageData(W, H), ib = cb.createImageData(W, H), ic = cc.createImageData(W, H)
     const depth = new Float32Array(W * H)
+    const side = lookAt([3.6, 2.7, 3.2], [0, 0.45, -0.9], 0.5, 0.5 * H / W)
+    const picks = [0.31 * SH * SW + 0.3 * SW, 0.62 * SH * SW + 0.72 * SW, 0.86 * SH * SW + 0.42 * SW, 0.2 * SH * SW + 0.62 * SW, 0.55 * SH * SW + 0.12 * SW].map(k => Math.floor(k / SW) * SW + Math.round(k % SW))
+    const hints = Array.from({ length: 420 }, () => Math.floor(Math.random() * n))
+    const spot = [0, 0]
+    // Where source point k lands in a view when its depth is off by `amp`. False if behind the camera.
+    const land = (v: View, k: number, amp: number) => {
+      const t = dist[k] * (1 + err[k] * amp * 0.17)
+      const x = org[0] + dir[3 * k] * t - v.at[0], y = org[1] + dir[3 * k + 1] * t - v.at[1], z = org[2] + dir[3 * k + 2] * t - v.at[2]
+      const far = x * v.f[0] + y * v.f[1] + z * v.f[2]
+      if (far < 0.2) return 0
+      spot[0] = ((x * v.r[0] + y * v.r[1] + z * v.r[2]) / far / v.tx * 0.5 + 0.5) * W
+      spot[1] = (0.5 - (x * v.u[0] + y * v.u[1] + z * v.u[2]) / far / v.ty * 0.5) * H
+      return far
+    }
+    const splat = (v: View, img: ImageData, amp: number) => {
+      const A = img.data
+      for (let i = 0; i < W * H; i++) { A[4 * i] = 10; A[4 * i + 1] = 13; A[4 * i + 2] = 18; A[4 * i + 3] = 255 }
+      depth.fill(1e9)
+      for (let k = 0; k < n; k++) {
+        const far = land(v, k, amp)
+        if (!far) continue
+        const cx = Math.round(spot[0]), cy = Math.round(spot[1])
+        for (let dy = 0; dy <= 1; dy++) for (let dx = 0; dx <= 1; dx++) {
+          const px = cx + dx, py = cy + dy
+          if (px < 0 || py < 0 || px >= W || py >= H) continue
+          const q = py * W + px
+          if (far >= depth[q]) continue
+          depth[q] = far
+          A[4 * q] = col[3 * k]; A[4 * q + 1] = col[3 * k + 1]; A[4 * q + 2] = col[3 * k + 2]
+        }
+      }
+    }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     let visible = true
@@ -395,26 +429,10 @@ function IdeaFigure() {
       const time = still ? 2600 : now
       const amp = 0.5 - 0.5 * Math.cos(time * 0.0007)
       if (meter.current) meter.current.style.width = `${Math.round(amp * 100)}%`
-      const v = lookAt([0.32 * Math.sin(time * 0.0005), 1.1 + 0.08 * Math.sin(time * 0.0008), 4], to, TX, TY)
-      const A = ia.data, B = ib.data
-      for (let i = 0; i < W * H; i++) { A[4 * i] = 10; A[4 * i + 1] = 13; A[4 * i + 2] = 18; A[4 * i + 3] = 255 }
-      depth.fill(1e9)
-      for (let k = 0; k < n; k++) {
-        const t = dist[k] * (1 + err[k] * amp * 0.17)
-        const x = org[0] + dir[3 * k] * t - v.at[0], y = org[1] + dir[3 * k + 1] * t - v.at[1], z = org[2] + dir[3 * k + 2] * t - v.at[2]
-        const far = x * v.f[0] + y * v.f[1] + z * v.f[2]
-        if (far < 0.2) continue
-        const cx = Math.round(((x * v.r[0] + y * v.r[1] + z * v.r[2]) / far / TX * 0.5 + 0.5) * W)
-        const cy = Math.round((0.5 - (x * v.u[0] + y * v.u[1] + z * v.u[2]) / far / TY * 0.5) * H)
-        for (let dy = 0; dy <= 1; dy++) for (let dx = 0; dx <= 1; dx++) {
-          const px = cx + dx, py = cy + dy
-          if (px < 0 || py < 0 || px >= W || py >= H) continue
-          const q = py * W + px
-          if (far >= depth[q]) continue
-          depth[q] = far
-          A[4 * q] = col[3 * k]; A[4 * q + 1] = col[3 * k + 1]; A[4 * q + 2] = col[3 * k + 2]
-        }
-      }
+      const v = lookAt([0.8 * Math.sin(time * 0.0005), 1.1 + 0.08 * Math.sin(time * 0.0008), 4], to, TX, TY)
+      splat(v, ia, amp)
+      splat(side, ic, amp)
+      const B = ib.data
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
         const x = (2 * (i + 0.5) / W - 1) * TX, y = (1 - 2 * (j + 0.5) / H) * TY
         const dx = v.f[0] + v.r[0] * x + v.u[0] * y, dy = v.f[1] + v.r[1] * x + v.u[1] * y, dz = v.f[2] + v.r[2] * x + v.u[2] * y
@@ -425,6 +443,32 @@ function IdeaFigure() {
       }
       ca.putImageData(ia, 0, 0)
       cb.putImageData(ib, 0, 0)
+      cc.putImageData(ic, 0, 0)
+      // The same noisy points over the clean picture: they drift, the picture does not.
+      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      const ow = Math.round(o.clientWidth * ratio), oh = Math.round(o.clientHeight * ratio)
+      if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh }
+      const sx = ow / W, sy = oh / H
+      co.clearRect(0, 0, ow, oh)
+      co.fillStyle = 'rgba(255,138,76,0.6)'
+      for (const k of hints) {
+        if (!land(v, k, amp)) continue
+        co.fillRect(spot[0] * sx - ratio, spot[1] * sy - ratio, 2 * ratio, 2 * ratio)
+      }
+      co.lineWidth = 1.5 * ratio
+      for (const k of picks) {
+        if (!land(v, k, amp)) continue
+        const hx = spot[0] * sx, hy = spot[1] * sy
+        if (!land(v, k, 0)) continue
+        const gx = spot[0] * sx, gy = spot[1] * sy
+        co.strokeStyle = 'rgba(255,138,76,0.9)'
+        co.beginPath(); co.moveTo(hx, hy); co.lineTo(gx, gy); co.stroke()
+        co.fillStyle = '#ff8a4c'
+        co.beginPath(); co.arc(hx, hy, 4 * ratio, 0, 7); co.fill()
+        co.strokeStyle = '#fff'
+        co.beginPath(); co.arc(gx, gy, 6 * ratio, 0, 7); co.stroke()
+        co.fillStyle = 'rgba(255,138,76,0.6)'
+      }
     }
     frame = requestAnimationFrame(draw)
     return () => { cancelAnimationFrame(frame); seen.disconnect() }
@@ -432,15 +476,23 @@ function IdeaFigure() {
   const shot = 'aspect-[3/2] w-full rounded-[14px] border border-white/10 bg-[#0a0d12]'
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-3">
         <figure className="flex flex-col gap-2.5">
-          <div className={LABEL}>Rasterized</div>
+          <div className={LABEL}>Depth as pixels</div>
           <canvas ref={left} aria-hidden className={shot} />
           <figcaption className="text-[15px] font-semibold text-[#ff8f82]">Errors become pixels</figcaption>
         </figure>
+        <figure className="order-first flex flex-col gap-2.5 min-[900px]:order-none">
+          <div className={`${LABEL} min-[900px]:text-center`}>Same noisy depth</div>
+          <canvas ref={middle} aria-hidden className={shot} />
+          <figcaption className={`text-[15px] font-semibold min-[900px]:text-center ${MUTED}`}>Both start here</figcaption>
+        </figure>
         <figure className="flex flex-col gap-2.5">
-          <div className={LABEL}>Attended, RaViS</div>
-          <canvas ref={right} aria-hidden className={shot} />
+          <div className={LABEL}>Depth as a hint, RaViS</div>
+          <div className="relative">
+            <canvas ref={right} aria-hidden className={shot} />
+            <canvas ref={over} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full rounded-[14px]" />
+          </div>
           <figcaption className="text-[15px] font-semibold text-[#7fe3a8]">Errors stay soft cues</figcaption>
         </figure>
       </div>
