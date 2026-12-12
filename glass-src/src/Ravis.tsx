@@ -592,10 +592,138 @@ const bibtex = `@article{kim2026ravis,
 }`
 
 
+// Behind the title: a room as a dim point cloud with a few cameras around it. Now and then two points
+// far apart are joined by a thread of light, the way attention relates patches through their 3D positions.
+function HeroScene() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    let seed = 1207
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+    const pos: number[] = [], tone: number[] = []
+    // a face of points: corner, two edges, how many, how bright
+    const sheet = (o: V3, a: V3, b: V3, count: number, light: number) => {
+      for (let k = 0; k < count; k++) {
+        const u = rnd(), v = rnd()
+        pos.push(o[0] + a[0] * u + b[0] * v, o[1] + a[1] * u + b[1] * v, o[2] + a[2] * u + b[2] * v)
+        tone.push(light * (0.75 + 0.25 * rnd()))
+      }
+    }
+    const box = (c: V3, size: V3, density: number) => {
+      const [x, y, z] = [c[0] - size[0] / 2, c[1] - size[1] / 2, c[2] - size[2] / 2]
+      const [w, h, d] = size
+      sheet([x, y + h, z], [w, 0, 0], [0, 0, d], Math.round(w * d * density), 1) // top
+      sheet([x, y, z + d], [w, 0, 0], [0, h, 0], Math.round(w * h * density), 0.7) // front
+      sheet([x, y, z], [0, 0, d], [0, h, 0], Math.round(d * h * density), 0.5) // left
+      sheet([x + w, y, z], [0, 0, d], [0, h, 0], Math.round(d * h * density), 0.5) // right
+    }
+    sheet([-3.4, 0, -1.7], [6.8, 0, 0], [0, 0, 3.6], 2600, 0.5) // floor
+    sheet([-3.4, 0, -1.7], [6.8, 0, 0], [0, 1.9, 0], 1700, 0.42) // back wall
+    sheet([-3.4, 0, -1.7], [0, 0, 3.6], [0, 1.9, 0], 900, 0.34) // left wall
+    const walls = tone.length
+    box([-1.5, 0.28, -0.6], [2.0, 0.56, 0.85], 520) // sofa seat
+    box([-1.5, 0.75, -1.0], [2.0, 0.6, 0.22], 520) // sofa back
+    box([0.5, 0.2, 0.35], [1.1, 0.4, 0.7], 520) // table
+    box([2.3, 0.8, -1.25], [0.9, 1.6, 0.5], 420) // shelf
+    box([1.25, 0.55, -1.2], [0.16, 1.1, 0.16], 700) // lamp post
+    box([1.25, 1.22, -1.2], [0.5, 0.3, 0.5], 700) // lamp shade
+    box([-2.9, 0.35, 0.9], [0.6, 0.7, 0.6], 480) // side chair
+    const n = tone.length
+    const at = (i: number): V3 => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]]
+    const cams = ([[-3.6, 1.0, 2.2], [-2.4, 1.9, 3.0], [2.5, 1.9, 3.0], [3.7, 1.0, 2.1]] as V3[]).map((p) => lookAt(p, [0, 0.5, -0.3], 0.5, 0.375))
+    // threads of light between two points on the furniture or the walls
+    type Thread = { a: number; b: number; born: number; life: number }
+    const pickPair = (now: number): Thread => {
+      for (;;) {
+        const a = walls + Math.floor(rnd() * (n - walls)), b = Math.floor(rnd() * n)
+        const d = Math.hypot(pos[3 * a] - pos[3 * b], pos[3 * a + 1] - pos[3 * b + 1], pos[3 * a + 2] - pos[3 * b + 2])
+        if (d > 1.4 && d < 4.2) return { a, b, born: now, life: 2600 + rnd() * 1800 }
+      }
+    }
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const threads: Thread[] = Array.from({ length: 6 }, (_, k) => ({ ...pickPair(0), born: still ? -900 : -k * 800 }))
+    let frame = 0, visible = true
+    const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+    watch.observe(canvas)
+    const draw = (time: number) => {
+      frame = requestAnimationFrame(draw)
+      if (!visible) return
+      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio)
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
+      const swing = still ? 0.15 : 0.32 * Math.sin(time * 0.00022)
+      const target: V3 = [0, 0.75, 0.2]
+      const view = lookAt([target[0] + 8.2 * Math.sin(swing), 2.5, target[2] + 8.2 * Math.cos(swing)], target, 0.46, (0.46 * h) / w)
+      const px = (p: V3): [number, number] => { const [x, y] = see(view, p); return [((x + 1) / 2) * w, ((1 - y) / 2) * h] }
+      ctx.clearRect(0, 0, w, h)
+      const dot = Math.max(1, ratio * 1.2)
+      for (let i = 0; i < n; i++) {
+        const [x, y] = px(at(i))
+        const g = Math.round(225 * tone[i])
+        ctx.fillStyle = `rgb(${Math.round(g * 0.86)},${Math.round(g * 0.93)},${g + 20})`
+        ctx.fillRect(x, y, dot, dot)
+      }
+      ctx.lineWidth = ratio
+      ctx.strokeStyle = 'rgba(230,234,240,0.42)'
+      for (const cam of cams) {
+        const mid = add(cam.at, cam.f, 0.5)
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(mid, cam.r, a * 0.5 * cam.tx), cam.u, b * 0.5 * cam.ty))
+        ctx.beginPath()
+        for (const corner of corners) { ctx.moveTo(...px(cam.at)); ctx.lineTo(...px(corner)) }
+        corners.forEach((corner, k) => { const [x, y] = px(corner); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y) })
+        ctx.closePath(); ctx.stroke()
+      }
+      ctx.globalCompositeOperation = 'lighter'
+      threads.forEach((t, k) => {
+        let age = (time - t.born) / t.life
+        if (still) age = 0.5
+        else if (age >= 1) { threads[k] = pickPair(time); return }
+        if (age < 0) return
+        const strength = Math.sin(Math.PI * age) ** 1.5
+        const pa = at(t.a), pb = at(t.b)
+        const [ax, ay] = px(pa), [bx, by] = px(pb)
+        const [mx, my] = px([(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2 + 0.9, (pa[2] + pb[2]) / 2])
+        ctx.strokeStyle = `rgba(255,138,76,${0.85 * strength})`
+        ctx.lineWidth = 2 * ratio
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke()
+        for (const [x, y] of [[ax, ay], [bx, by]]) {
+          const glow = ctx.createRadialGradient(x, y, 0, x, y, 22 * ratio)
+          glow.addColorStop(0, `rgba(255,210,170,${strength})`); glow.addColorStop(0.3, `rgba(255,138,76,${0.6 * strength})`); glow.addColorStop(1, 'rgba(0,0,0,0)')
+          ctx.fillStyle = glow
+          ctx.beginPath(); ctx.arc(x, y, 22 * ratio, 0, 6.2832); ctx.fill()
+        }
+      })
+      // fade out towards every edge, and dim the middle where the words are
+      ctx.globalCompositeOperation = 'destination-out'
+      const edge = (x0: number, y0: number, x1: number, y1: number) => {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1)
+        g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h)
+      }
+      edge(0, 0, 0, h * 0.22); edge(0, h, 0, h * 0.8); edge(0, 0, w * 0.12, 0); edge(w, 0, w * 0.88, 0)
+      ctx.save()
+      ctx.translate(w / 2, h * 0.44); ctx.scale(w * 0.4, h * 0.36)
+      const middle = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+      middle.addColorStop(0, 'rgba(0,0,0,0.62)'); middle.addColorStop(0.6, 'rgba(0,0,0,0.5)'); middle.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = middle; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fill()
+      ctx.restore()
+      ctx.globalCompositeOperation = 'source-over'
+    }
+    frame = requestAnimationFrame(draw)
+    return () => { cancelAnimationFrame(frame); watch.disconnect() }
+  }, [])
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-screen max-w-[1700px] -translate-x-1/2" />
+}
+
 function Hero() {
   return (
     <header className="relative mx-auto flex max-w-[1240px] flex-col items-center gap-5 px-6 pt-8 pb-8 text-center">
       <div className="font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap select-none">RaViS</div>
+      <div className="relative -mx-6 flex flex-col items-center gap-5 self-stretch px-6 pt-14 pb-24">
+      <HeroScene />
+      <div className="relative flex flex-col items-center gap-5">
       <p className="font-serif text-[clamp(26px,4.3vw,58px)] leading-[1.05] font-medium tracking-[-0.015em] min-[900px]:whitespace-nowrap">
         <Em>Attend to the geometry</Em>, do not rasterize it.
       </p>
@@ -611,6 +739,8 @@ function Hero() {
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
         <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
+      </div>
+      </div>
       </div>
     </header>
   )
