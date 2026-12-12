@@ -38,12 +38,12 @@ function Rule() {
   return <div aria-hidden className="h-px w-full bg-white/15" />
 }
 
-// "01 — IDEA", a hairline, then the headline.
+// "01", a hairline, then the headline.
 function Head({ id, n, label, children }: { id: string; n: string; label: string; children: ReactNode }) {
   return (
     <Reveal className="flex flex-col gap-6">
-      <div id={id} className="flex scroll-mt-20 items-center gap-4">
-        <span className={`${LABEL} flex-none whitespace-nowrap`}>{n} — {label}</span>
+      <div id={id} aria-label={label} className="flex scroll-mt-20 items-center gap-4">
+        <span className={`${LABEL} flex-none whitespace-nowrap`}>{n}</span>
         <Rule />
       </div>
       <h2 className="max-w-[820px] font-serif text-[clamp(32px,4.4vw,52px)] leading-[1.06] font-medium tracking-[-0.015em]">{children}</h2>
@@ -903,7 +903,7 @@ export default function Ravis() {
 
       <footer className="mx-auto flex max-w-[1240px] flex-col gap-6 overflow-hidden px-6 pt-10">
         <div className="flex items-center gap-4">
-          <span className={`${LABEL} flex-none whitespace-nowrap`}>05 — BibTeX</span>
+          <span className={`${LABEL} flex-none whitespace-nowrap`}>05</span>
           <Rule />
         </div>
         <pre className="overflow-x-auto font-mono text-[12.5px] leading-[1.7] text-[#c3cbd7]">{bibtex}</pre>
