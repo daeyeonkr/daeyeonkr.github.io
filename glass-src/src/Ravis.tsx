@@ -847,7 +847,6 @@ export default function Ravis() {
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
             <span className={`${LABEL} !text-[17px] !normal-case !tracking-[0.02em] !text-[#e6eaf0]`}>Comparison with baselines</span>
-            <p className={`${prose} -mt-3`}>DL3DV with 4 context views, then RealEstate10K with 2.</p>
             {['cmp_1', 'cmp_2', 'cmp_3'].map((name) => (
               <Clip key={name} file={name + '.mp4'} crop={1804 / 256} labels={cmpLabels} />
             ))}
