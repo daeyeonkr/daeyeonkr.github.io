@@ -500,7 +500,7 @@ function IdeaFigure() {
   return (
     <div className="flex flex-col gap-5">
       <figure className="mx-auto flex w-full max-w-[780px] flex-col items-center">
-        <div className={LABEL}>Same noisy depth</div>
+        <div className={`${LABEL} !text-[15px] !normal-case !tracking-[0.04em] !text-[#d3d9e3]`}>Noisy Depth</div>
         <canvas ref={middle} aria-label="Noisy point cloud, drag to rotate" className="-mb-4 aspect-[3/2] w-full cursor-grab touch-pan-y active:cursor-grabbing" />
       </figure>
       <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
