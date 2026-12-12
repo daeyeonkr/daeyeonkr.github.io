@@ -46,8 +46,6 @@ const pubs: Pub[] = [
     note: '* Equal contribution',
     links: [
       { label: 'Project', href: '/publication/ravis/' },
-      { label: 'Paper', href: '#' },
-      { label: 'Code', href: '#' },
     ],
     first: true,
   },
