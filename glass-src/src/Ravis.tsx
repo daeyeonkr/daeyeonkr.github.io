@@ -597,7 +597,7 @@ function Hero() {
     <header className="relative mx-auto flex max-w-[1240px] flex-col items-center gap-5 px-6 pt-8 pb-8 text-center">
       <div className="font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap select-none">RaViS</div>
       <p className="font-serif text-[clamp(26px,4.3vw,58px)] leading-[1.05] font-medium tracking-[-0.015em] min-[900px]:whitespace-nowrap">
-        Attend to the geometry, do not <Em>rasterize</Em> it.
+        <Em>Attend to the geometry</Em>, do not rasterize it.
       </p>
       <div aria-hidden className="my-2 h-px w-24 bg-white/30" />
       <h1 className="font-serif text-[clamp(17px,2.3vw,31px)] leading-[1.15] font-medium tracking-[-0.01em] text-[#d3d9e3] min-[700px]:whitespace-nowrap">
