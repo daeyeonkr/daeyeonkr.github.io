@@ -830,8 +830,8 @@ export default function Ravis() {
 
       <section className={body}>
         <Head id="page" n="02" label="PAGE">
-          <span className="min-[900px]:whitespace-nowrap"><Em>Point-Anchored</Em> Geometric Embeddings</span>
-          <span className={`mt-4 block font-sans text-[16px] leading-normal font-normal tracking-normal ${MUTED}`}>Every patch is anchored at its own 3D point, not at its camera.</span>
+          <span className="min-[900px]:whitespace-nowrap"><span className={PIGMENT}>P</span>oint-<span className={PIGMENT}>A</span>nchored <span className={PIGMENT}>G</span>eometric <span className={PIGMENT}>E</span>mbeddings</span>
+          <span className={`mt-4 block font-sans text-[21px] leading-normal font-normal tracking-normal ${MUTED}`}>Every patch is anchored at its own 3D point, not at its camera.</span>
         </Head>
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="p-[22px]">
