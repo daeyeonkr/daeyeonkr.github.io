@@ -899,7 +899,7 @@ export default function Ravis() {
 
       <section className={body}>
         <Head id="numbers" n="04" label="Numbers">
-          Best on <Em>every metric</Em> of five benchmarks, with estimated cameras only.
+          <span className="min-[1100px]:whitespace-nowrap">Best on <Em>every metric</Em> of five benchmarks.</span>
         </Head>
         <Reveal>
           <Numbers />
