@@ -505,7 +505,7 @@ function IdeaFigure() {
       </figure>
       <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
         <figure className="flex flex-col gap-2.5">
-          <div className={LABEL}>Depth as pixels</div>
+          <div className={`${LABEL} !text-[#ff8a4c]`}>Rasterization</div>
           <canvas ref={left} aria-hidden className={shot} />
           <figcaption className="text-[15px] font-semibold text-[#ff8f82]">Errors become pixels</figcaption>
         </figure>
