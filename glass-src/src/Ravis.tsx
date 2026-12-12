@@ -386,7 +386,20 @@ function IdeaFigure() {
     }
     const ia = ca.createImageData(W, H), ib = cb.createImageData(W, H), ic = cc.createImageData(W, H)
     const depth = new Float32Array(W * H)
-    const side = lookAt([3.6, 2.7, 3.2], [0, 0.45, -0.9], 0.5, 0.5 * H / W)
+    const hub: V3 = [0, 0.45, -0.9]
+    let yaw = 0.72, pitch = 0.39, held = false, touched = false, lastX = 0, lastY = 0
+    const down = (e: PointerEvent) => { held = touched = true; lastX = e.clientX; lastY = e.clientY; c.setPointerCapture(e.pointerId) }
+    const move = (e: PointerEvent) => {
+      if (!held) return
+      yaw -= (e.clientX - lastX) * 0.008
+      pitch = Math.min(1.25, Math.max(0.04, pitch + (e.clientY - lastY) * 0.006))
+      lastX = e.clientX; lastY = e.clientY
+    }
+    const up = () => { held = false }
+    c.addEventListener('pointerdown', down)
+    c.addEventListener('pointermove', move)
+    c.addEventListener('pointerup', up)
+    c.addEventListener('pointercancel', up)
     const picks = [0.31 * SH * SW + 0.3 * SW, 0.62 * SH * SW + 0.72 * SW, 0.86 * SH * SW + 0.42 * SW, 0.2 * SH * SW + 0.62 * SW, 0.55 * SH * SW + 0.12 * SW].map(k => Math.floor(k / SW) * SW + Math.round(k % SW))
     const hints = Array.from({ length: 420 }, () => Math.floor(Math.random() * n))
     const spot = [0, 0]
@@ -424,13 +437,15 @@ function IdeaFigure() {
     const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
     seen.observe(a)
     const draw = (now: number) => {
-      if (!still) frame = requestAnimationFrame(draw)
+      frame = requestAnimationFrame(draw)
       if (!visible) return
       const time = still ? 2600 : now
       const amp = 0.5 - 0.5 * Math.cos(time * 0.0007)
       if (meter.current) meter.current.style.width = `${Math.round(amp * 100)}%`
       const v = lookAt([0.8 * Math.sin(time * 0.0005), 1.1 + 0.08 * Math.sin(time * 0.0008), 4], to, TX, TY)
       splat(v, ia, amp)
+      const turn = touched || still ? yaw : yaw + 0.35 * Math.sin(time * 0.0004)
+      const side = lookAt(add(hub, [Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), Math.cos(turn) * Math.cos(pitch)], 5.9), hub, 0.5, 0.5 * H / W)
       splat(side, ic, amp)
       const B = ib.data
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -471,21 +486,25 @@ function IdeaFigure() {
       }
     }
     frame = requestAnimationFrame(draw)
-    return () => { cancelAnimationFrame(frame); seen.disconnect() }
+    return () => {
+      cancelAnimationFrame(frame); seen.disconnect()
+      c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move)
+      c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up)
+    }
   }, [])
   const shot = 'aspect-[3/2] w-full rounded-[14px] border border-white/10 bg-[#0a0d12]'
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-3">
+      <figure className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-2.5">
+        <div className={LABEL}>Same noisy depth</div>
+        <canvas ref={middle} aria-label="Noisy point cloud, drag to rotate" className={`${shot} cursor-grab touch-pan-y active:cursor-grabbing`} />
+        <figcaption className={`text-[13px] ${MUTED}`}>Both start here. Drag to rotate.</figcaption>
+      </figure>
+      <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
         <figure className="flex flex-col gap-2.5">
           <div className={LABEL}>Depth as pixels</div>
           <canvas ref={left} aria-hidden className={shot} />
           <figcaption className="text-[15px] font-semibold text-[#ff8f82]">Errors become pixels</figcaption>
-        </figure>
-        <figure className="order-first flex flex-col gap-2.5 min-[900px]:order-none">
-          <div className={`${LABEL} min-[900px]:text-center`}>Same noisy depth</div>
-          <canvas ref={middle} aria-hidden className={shot} />
-          <figcaption className={`text-[15px] font-semibold min-[900px]:text-center ${MUTED}`}>Both start here</figcaption>
         </figure>
         <figure className="flex flex-col gap-2.5">
           <div className={LABEL}>Depth as a hint, RaViS</div>
