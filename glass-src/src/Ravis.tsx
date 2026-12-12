@@ -653,10 +653,15 @@ function HeroScene() {
       const ratio = Math.min(2, window.devicePixelRatio || 1)
       const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio)
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
-      const swing = still ? 0.15 : 0.32 * Math.sin(time * 0.00022)
-      const target: V3 = [0, 0.75, 0.2]
+      // The scene stays put while the page scrolls past it: it starts behind the wordmark, sinks to the
+      // middle of the window over the first screen, dims, and turns a little with the scroll.
+      const scrolled = window.scrollY, past = clamp(scrolled / window.innerHeight)
+      const shift = h * (-0.15 + 0.15 * past)
+      canvas.style.opacity = String(1 - 0.5 * past)
+      const swing = (still ? 0.15 : 0.32 * Math.sin(time * 0.00022)) + scrolled * 0.00012
+      const target: V3 = [0, 0.6, 0.2]
       const view = lookAt([target[0] + 8.2 * Math.sin(swing), 2.5, target[2] + 8.2 * Math.cos(swing)], target, 0.46, (0.46 * h) / w)
-      const px = (p: V3): [number, number] => { const [x, y] = see(view, p); return [((x + 1) / 2) * w, ((1 - y) / 2) * h] }
+      const px = (p: V3): [number, number] => { const [x, y] = see(view, p); return [((x + 1) / 2) * w, ((1 - y) / 2) * h + shift] }
       ctx.clearRect(0, 0, w, h)
       const dot = Math.max(1, ratio * 1.2)
       for (let i = 0; i < n; i++) {
@@ -695,34 +700,27 @@ function HeroScene() {
           ctx.beginPath(); ctx.arc(x, y, 22 * ratio, 0, 6.2832); ctx.fill()
         }
       })
-      // fade out towards every edge, and dim the middle where the words are
+      // fade out towards the left and right edges
       ctx.globalCompositeOperation = 'destination-out'
-      const edge = (x0: number, y0: number, x1: number, y1: number) => {
-        const g = ctx.createLinearGradient(x0, y0, x1, y1)
+      for (const [x0, x1] of [[0, w * 0.1], [w, w * 0.9]]) {
+        const g = ctx.createLinearGradient(x0, 0, x1, 0)
         g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)')
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h)
       }
-      edge(0, 0, 0, h * 0.22); edge(0, h, 0, h * 0.8); edge(0, 0, w * 0.12, 0); edge(w, 0, w * 0.88, 0)
-      ctx.save()
-      ctx.translate(w / 2, h * 0.44); ctx.scale(w * 0.4, h * 0.36)
-      const middle = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-      middle.addColorStop(0, 'rgba(0,0,0,0.62)'); middle.addColorStop(0.6, 'rgba(0,0,0,0.5)'); middle.addColorStop(1, 'rgba(0,0,0,0)')
-      ctx.fillStyle = middle; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fill()
-      ctx.restore()
       ctx.globalCompositeOperation = 'source-over'
     }
     frame = requestAnimationFrame(draw)
     return () => { cancelAnimationFrame(frame); watch.disconnect() }
   }, [])
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-screen max-w-[1700px] -translate-x-1/2" />
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 -z-[5] h-screen w-screen" />
 }
 
 function Hero() {
   return (
     <header className="relative mx-auto flex max-w-[1240px] flex-col items-center gap-5 px-6 pt-8 pb-8 text-center">
-      <div className="font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap select-none">RaViS</div>
-      <div className="relative -mx-6 flex flex-col items-center gap-5 self-stretch px-6 pt-14 pb-24">
       <HeroScene />
+      <div className="relative font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap select-none">RaViS</div>
+      <div className="relative -mx-6 flex flex-col items-center gap-5 self-stretch px-6 pt-6 pb-16">
       <div className="relative flex flex-col items-center gap-5">
       <p className="font-serif text-[clamp(26px,4.3vw,58px)] leading-[1.05] font-medium tracking-[-0.015em] min-[900px]:whitespace-nowrap">
         <Em>Attend to the geometry</Em>, do not rasterize it.
@@ -812,7 +810,7 @@ export default function Ravis() {
   const body = 'mx-auto flex max-w-[1240px] flex-col gap-9 px-6 py-[clamp(56px,9vw,120px)]'
   const prose = `font-mono text-[12.5px] leading-[1.8] ${MUTED}`
   return (
-    <div className="relative text-[15px] leading-[1.6]">
+    <div className="relative isolate text-[15px] leading-[1.6]">
       <Light />
       <nav className="sticky top-0 z-50 border-b border-white/15 bg-black/70 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-[1240px] items-center justify-between gap-6 px-6">
