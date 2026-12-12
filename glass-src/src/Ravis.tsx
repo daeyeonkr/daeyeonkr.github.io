@@ -857,26 +857,26 @@ export default function Ravis() {
             </div>
           </Pane>
         </Reveal>
-        <div className="grid grid-cols-1 gap-9 min-[900px]:grid-cols-2">
-          <Reveal>
-            <Pane optics={PLAIN} radius={28} className="flex h-full flex-col gap-5 p-[22px]">
-              <span className={LABEL}>What the geometry looks like</span>
-              <p className={prose}>Red patches have no 3D point at all.</p>
+        <Reveal>
+          <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
+            <span className={LABEL}>Zero-shot on unseen datasets</span>
+            <p className={prose}>Trained on DL3DV only. A red border marks a change of context views.</p>
+            {['zs_mipnerf360_garden', 'zs_mipnerf360_kitchen', 'zs_free_road'].map((name) => (
+              <Clip key={name} file={name + '.mp4'} crop={902 / 256} labels={['RaViS (Ours)', 'Ground truth']} />
+            ))}
+          </Pane>
+        </Reveal>
+        <Reveal>
+          <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
+            <span className={LABEL}>What the geometry looks like</span>
+            <p className={prose}>Red patches have no 3D point at all.</p>
+            <div className="grid grid-cols-1 gap-5 min-[860px]:grid-cols-2">
               {['re10k_traj_1', 're10k_traj_3', 're10k_traj_4', 're10k_traj_6'].map((name) => (
                 <Clip key={name} file={name + '.mp4'} crop={3} labels={['RaViS (Ours)', 'Projected depth', 'Fallback patches']} />
               ))}
-            </Pane>
-          </Reveal>
-          <Reveal delay={0.07}>
-            <Pane optics={PLAIN} radius={28} className="flex h-full flex-col gap-5 p-[22px]">
-              <span className={LABEL}>Zero-shot on unseen datasets</span>
-              <p className={prose}>Trained on DL3DV only. A red border marks a change of context views.</p>
-              {['zs_mipnerf360_garden', 'zs_mipnerf360_kitchen', 'zs_free_road'].map((name) => (
-                <Clip key={name} file={name + '.mp4'} crop={902 / 256} labels={['RaViS (Ours)', 'Ground truth']} />
-              ))}
-            </Pane>
-          </Reveal>
-        </div>
+            </div>
+          </Pane>
+        </Reveal>
       </section>
 
       <section className={body}>
