@@ -1,0 +1,1 @@
+import{c as e,l as t,s as n,t as r,u as i}from"./src-IDXDapxW.js";var a=i(t()),o=e(),s=n();(0,o.createRoot)(document.getElementById(`root`)).render((0,s.jsx)(a.StrictMode,{children:(0,s.jsx)(r,{})}));

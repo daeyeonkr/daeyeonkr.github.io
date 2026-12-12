@@ -55,20 +55,6 @@ function Em({ children }: { children: ReactNode }) {
   return <i className={PIGMENT}>{children}</i>
 }
 
-function Facts({ rows }: { rows: [string, string, string][] }) {
-  return (
-    <div className="flex flex-col">
-      {rows.map(([label, what, value]) => (
-        <div key={label} className="flex items-baseline gap-3 border-t border-white/15 py-2.5 last:border-b">
-          <span className={`${LABEL} w-[130px] flex-none`}>{label}</span>
-          <span className={`min-w-0 flex-1 text-[13px] ${MUTED}`}>{what}</span>
-          <span className="font-mono text-[12.5px] font-semibold tabular-nums">{value}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 // A video that plays only while it is on screen. `crop` is the picture's width / height once the
 // caption strip burnt into the file is cut off; our own captions go underneath instead.
 function Clip({ file, crop, labels }: { file: string; crop: number; labels: string[] }) {
@@ -644,6 +630,38 @@ const bibtex = `@article{kim2026ravis,
 
 // Behind the title: a room as a dim point cloud with a few cameras around it. Now and then two points
 // far apart are joined by a thread of light, the way attention relates patches through their 3D positions.
+function Bib() {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(bibtex)
+    } catch {
+      // no clipboard access (an embedded frame, an old browser): fall back to a hidden field
+      const field = document.createElement('textarea')
+      field.value = bibtex
+      field.style.position = 'fixed'
+      field.style.opacity = '0'
+      document.body.appendChild(field)
+      field.select()
+      document.execCommand('copy')
+      field.remove()
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
+  }
+  return (
+    <Pane optics={PLAIN} radius={28} className="flex flex-col gap-3 p-[22px]">
+      <div className="flex items-center justify-between gap-4">
+        <span className={`${LABEL} !text-[17px] !normal-case !tracking-[0.02em] !text-[#e6eaf0]`}>BibTeX</span>
+        <GlassButton size="sm" onClick={copy} aria-live="polite">
+          {copied ? 'Copied' : 'Copy'}
+        </GlassButton>
+      </div>
+      <pre className="overflow-x-auto font-mono text-[12.5px] leading-[1.7] text-[#c3cbd7]">{bibtex}</pre>
+    </Pane>
+  )
+}
+
 function HeroScene() {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -868,6 +886,7 @@ export default function Ravis() {
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
             <span className={`${LABEL} !text-[17px] !normal-case !tracking-[0.02em] !text-[#e6eaf0]`}>What the geometry looks like</span>
+            <p className={prose}>Red patches have no 3D point at all.</p>
             <div className="grid grid-cols-1 gap-5 min-[860px]:grid-cols-2">
               {['re10k_traj_1', 're10k_traj_3', 're10k_traj_4', 're10k_traj_6'].map((name) => (
                 <Clip key={name} file={name + '.mp4'} crop={3} labels={['RaViS (Ours)', 'Projected depth', 'Fallback patches']} />
@@ -882,15 +901,6 @@ export default function Ravis() {
           Best on <Em>every metric</Em> of five benchmarks, with estimated cameras only.
         </Head>
         <Reveal>
-          <Facts
-            rows={[
-              ['RealEstate10K', 'PSNR over the best baseline', 'at least +1.4 dB'],
-              ['DL3DV', '2 to 16 context views', '+1.0 to +1.8 dB'],
-              ['Zero-shot', 'MipNeRF360 / Free / Hike', '+1.39 / +1.65 / +0.96 dB'],
-            ]}
-          />
-        </Reveal>
-        <Reveal>
           <Numbers />
         </Reveal>
       </section>
@@ -900,7 +910,7 @@ export default function Ravis() {
           <span className={`${LABEL} flex-none whitespace-nowrap`}>05</span>
           <Rule />
         </div>
-        <pre className="overflow-x-auto font-mono text-[12.5px] leading-[1.7] text-[#c3cbd7]">{bibtex}</pre>
+        <Bib />
         <div aria-hidden className="-mb-[0.19em] text-center font-serif text-[clamp(120px,30vw,420px)] leading-[0.8] font-medium tracking-[-0.04em] text-[#2a2e36] select-none">RaViS</div>
       </footer>
     </div>
