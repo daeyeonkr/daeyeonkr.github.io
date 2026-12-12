@@ -860,7 +860,6 @@ export default function Ravis() {
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
             <span className={LABEL}>Zero-shot on unseen datasets</span>
-            <p className={prose}>Trained on DL3DV only. A red border marks a change of context views.</p>
             {['zs_mipnerf360_garden', 'zs_mipnerf360_kitchen', 'zs_free_road'].map((name) => (
               <Clip key={name} file={name + '.mp4'} crop={902 / 256} labels={['RaViS (Ours)', 'Ground truth']} />
             ))}
