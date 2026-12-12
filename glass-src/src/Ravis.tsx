@@ -1021,7 +1021,7 @@ export default function Ravis() {
 
       <section className={body}>
         <Head id="page" n="02" label="PAGE">
-          Every patch is anchored at its <Em>own 3D point</Em>, not at its camera.
+          <span className="min-[900px]:whitespace-nowrap">Every patch is anchored at its <Em>own 3D point</Em>.</span>
         </Head>
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="p-[22px]">
