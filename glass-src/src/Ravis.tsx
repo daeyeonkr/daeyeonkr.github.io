@@ -868,7 +868,6 @@ export default function Ravis() {
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
             <span className={`${LABEL} !text-[17px] !normal-case !tracking-[0.02em] !text-[#e6eaf0]`}>What the geometry looks like</span>
-            <p className={prose}>Red patches have no 3D point at all.</p>
             <div className="grid grid-cols-1 gap-5 min-[860px]:grid-cols-2">
               {['re10k_traj_1', 're10k_traj_3', 're10k_traj_4', 're10k_traj_6'].map((name) => (
                 <Clip key={name} file={name + '.mp4'} crop={3} labels={['RaViS (Ours)', 'Projected depth', 'Fallback patches']} />
