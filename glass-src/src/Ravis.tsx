@@ -798,7 +798,8 @@ function Hero() {
         Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
       </h1>
       <p className="text-[17px] text-[#d3d9e3]">
-        Daeyeon Kim*, Jinhyeok Kim*, Sunghyun Cho
+        <a href="https://daeyeonkr.github.io/" className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white">Daeyeon Kim</a>*, Jinhyeok Kim*,{' '}
+        <a href="https://www.scho.pe.kr/home" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white">Sunghyun Cho</a>
         <span className={`${LABEL} mt-1.5 block`}>* Equal contribution</span>
         <span className="mt-3 block text-[19px] font-medium text-white">POSTECH</span>
       </p>
