@@ -275,38 +275,6 @@ function Clip({ file, crop, labels }: { file: string; crop: number; labels: stri
   )
 }
 
-function Arrow() {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 flex-none rotate-90 text-[#8b97a8] min-[760px]:rotate-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 12h15M13 6l6 6-6 6" />
-    </svg>
-  )
-}
-
-function Node({ title, children, tone = 'plain' }: { title: string; children?: ReactNode; tone?: 'plain' | 'bad' | 'good' | 'key' }) {
-  const tones = {
-    plain: 'border-white/15 bg-white/[0.04]',
-    bad: 'border-[#ff7a6b]/60 bg-[#ff7a6b]/[0.08]',
-    good: 'border-[#7fe3a8]/60 bg-[#7fe3a8]/[0.08]',
-    key: 'border-[#8fe4ff]/60 bg-[#8fe4ff]/[0.08]',
-  }
-  return (
-    <div className={`flex min-w-0 flex-1 flex-col justify-center gap-1 rounded-[14px] border px-3.5 py-3 ${tones[tone]}`}>
-      <div className="text-[14px] font-semibold leading-snug">{title}</div>
-      {children && <div className={`text-[12.5px] leading-snug ${MUTED}`}>{children}</div>}
-    </div>
-  )
-}
-
-function Flow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="text-[11px] font-semibold tracking-[1.6px] text-[#8b97a8]">{label}</div>
-      <div className="flex flex-col items-stretch gap-2 min-[760px]:flex-row min-[760px]:items-stretch [&>svg]:self-center">{children}</div>
-    </div>
-  )
-}
-
 // One small scene, seen from a camera that drifts. Left: the source photo's points, with depth noise
 // that swells and fades, splatted into the new view. Right: the same view without that step.
 function IdeaFigure() {
@@ -984,7 +952,7 @@ function Study() {
     <div ref={ref} className="relative h-[340vh]">
       <div className="sticky top-0 mx-auto flex h-screen max-w-[1240px] flex-col justify-center gap-6 px-6 py-10">
         <div id="study" className="flex items-center gap-4">
-          <span className={`${LABEL} flex-none whitespace-nowrap`}>04 — Study</span>
+          <span className={`${LABEL} flex-none whitespace-nowrap`}>03 — Study</span>
           <Rule />
         </div>
         <div className="grid min-h-0 flex-1 grid-cols-1 items-center gap-6 min-[900px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
@@ -1017,7 +985,7 @@ function Study() {
   )
 }
 
-const nav: [string, string][] = [['Idea', '#idea'], ['Method', '#method'], ['PAGE', '#page'], ['Study', '#study'], ['Videos', '#videos'], ['Numbers', '#numbers']]
+const nav: [string, string][] = [['Idea', '#idea'], ['PAGE', '#page'], ['Study', '#study'], ['Videos', '#videos'], ['Numbers', '#numbers']]
 
 const cmpLabels = ['LVSM', 'LagerNVS', 'PVSM', 'RaViS (Ours)']
 
@@ -1052,39 +1020,7 @@ export default function Ravis() {
       </section>
 
       <section className={body}>
-        <Head id="method" n="02" label="Method">
-          One frozen foundation model, one transformer, and <Em>no rasterizer</Em> in between.
-        </Head>
-        <div className="grid grid-cols-1 gap-9 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <Reveal className="flex flex-col gap-6">
-            <Facts
-              rows={[
-                ['Geometry', 'Frozen VGGT-Ω', '1B'],
-                ['Trainable', 'Transformer + DPT decoder', '205M'],
-                ['Transformer', 'Decoder-only, 768 wide', '24 layers'],
-                ['Tokens', 'Per view', '32 × 32'],
-                ['Loss', 'RGB + perceptual', 'λ = 0.5'],
-              ]}
-            />
-          </Reveal>
-          <Reveal delay={0.07}>
-            <Pane optics={PLAIN} radius={28} className="flex h-full flex-col justify-center gap-5 p-[22px]">
-              <Flow label="PIPELINE">
-                <Node title="Inputs" />
-                <Arrow />
-                <Node title="Frozen GFM" />
-                <Arrow />
-                <Node title="Transformer" tone="key" />
-                <Arrow />
-                <Node title="Target view" tone="good" />
-              </Flow>
-            </Pane>
-          </Reveal>
-        </div>
-      </section>
-
-      <section className={body}>
-        <Head id="page" n="03" label="PAGE">
+        <Head id="page" n="02" label="PAGE">
           Every patch is anchored at its <Em>own 3D point</Em>, not at its camera.
         </Head>
         <div className="grid grid-cols-1 items-center gap-9 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -1104,7 +1040,7 @@ export default function Ravis() {
       <Study />
 
       <section className={body}>
-        <Head id="videos" n="05" label="Videos">
+        <Head id="videos" n="04" label="Videos">
           The same camera path, four methods. Watch the <Em>fine structure</Em>.
         </Head>
         <Reveal>
@@ -1143,7 +1079,7 @@ export default function Ravis() {
       </section>
 
       <section className={body}>
-        <Head id="numbers" n="06" label="Numbers">
+        <Head id="numbers" n="05" label="Numbers">
           Best on <Em>every metric</Em> of five benchmarks, with estimated cameras only.
         </Head>
         <Reveal>
@@ -1162,7 +1098,7 @@ export default function Ravis() {
 
       <footer className="mx-auto flex max-w-[1240px] flex-col gap-6 overflow-hidden px-6 pt-10">
         <div className="flex items-center gap-4">
-          <span className={`${LABEL} flex-none whitespace-nowrap`}>07 — BibTeX</span>
+          <span className={`${LABEL} flex-none whitespace-nowrap`}>06 — BibTeX</span>
           <Rule />
         </div>
         <pre className="overflow-x-auto font-mono text-[12.5px] leading-[1.7] text-[#c3cbd7]">{bibtex}</pre>
