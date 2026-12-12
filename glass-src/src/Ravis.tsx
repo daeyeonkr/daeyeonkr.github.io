@@ -842,7 +842,7 @@ export default function Ravis() {
 
       <section className={body}>
         <Head id="videos" n="03" label="Videos">
-          The same camera path, four methods. Watch the <Em>fine structure</Em>.
+          <Em>Geometrically consistent</Em> novel views, without a rasterizer.
         </Head>
         <Reveal>
           <Pane optics={PLAIN} radius={28} className="flex flex-col gap-5 p-[22px]">
