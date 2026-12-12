@@ -11,6 +11,12 @@ type Pub = {
   image: string
   alt: string
   fit?: 'cover' | 'contain'
+  before?: string
+  video?: string
+  beforeLabel?: string
+  afterLabel?: string
+  tag?: string
+  io?: boolean
   position?: string
   venue?: string
   title: string
@@ -25,7 +31,8 @@ const ME = 'Daeyeon Kim'
 
 const pubs: Pub[] = [
   {
-    image: IMG + 'gg4d-thumb-sm.webp',
+    image: IMG + 'gg4d-poster.webp',
+    video: IMG + 'gg4d.mp4',
     alt: 'GG4D teaser',
     venue: 'arXiv',
     title: 'GG4D: Geometry-Guided Dynamic Novel-View Synthesis',
@@ -50,9 +57,9 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: IMG + '71dd1820-sm.webp',
-    alt: 'REON-NVS teaser',
-    fit: 'contain',
+    image: IMG + 'reon-io.webp',
+    alt: 'Two input views and the synthesized novel view',
+    io: true,
     venue: 'ECCV 2026',
     title: 'REON-NVS: Real-Time Online Novel-View Synthesis from Sparse-View Videos',
     authors: ['Daeyeon Kim', 'Jinhyeok Kim', 'Gangmin Kwon', 'Seungjoo Shin', 'Sunghyun Cho'],
@@ -65,7 +72,8 @@ const pubs: Pub[] = [
     first: true,
   },
   {
-    image: IMG + '66bd10c2-sm.webp',
+    image: IMG + 'debir-out.webp',
+    before: IMG + 'debir-in.webp',
     alt: 'DEBIR pipeline',
     position: '0 50%',
     venue: 'CVPR 2026',
@@ -79,8 +87,11 @@ const pubs: Pub[] = [
     first: false,
   },
   {
-    image: IMG + 'cd6cf572-sm.webp',
-    alt: 'ISP positional encoding teaser',
+    image: IMG + 'isp-out.webp',
+    before: IMG + 'isp-in.webp',
+    beforeLabel: '',
+    tag: 'Error map',
+    alt: 'Error maps of ParamISP and ours',
     venue: 'KCGS 2024',
     award: 'Undergraduate Outstanding Paper Award',
     title: 'Enhancing a Neural-Network-based ISP Model through Positional Encoding',
@@ -185,12 +196,39 @@ function Venue({ pub }: { pub: Pub }) {
 function Publication({ pub }: { pub: Pub }) {
   return (
     <Pane optics={pub.first ? SILVER : PLAIN} radius={28} className="flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
+      {pub.before ? (
+        <div className="relative h-[192px] w-[255px] flex-none overflow-hidden rounded-2xl shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
+          <style>{'@keyframes ba-w{0%,100%{width:22%}50%{width:78%}}@media (prefers-reduced-motion:reduce){.ba-a{animation:none!important}}'}</style>
+          <img src={pub.image} alt={pub.alt} className="absolute inset-0 h-full w-full object-cover" />
+          <span className="absolute bottom-2 rounded-md bg-[#e8590c] px-2 py-1 text-[13px] font-extrabold leading-none right-2 text-white">{pub.afterLabel ?? 'Ours'}</span>
+          <div className="ba-a absolute inset-y-0 left-0 overflow-hidden border-r-2 border-white" style={{ width: '50%', animation: 'ba-w 7s ease-in-out infinite' }}>
+            <img src={pub.before} alt="" className="h-full w-[255px] max-w-none object-cover" />
+            {pub.beforeLabel !== '' && (
+              <span className="absolute bottom-2 rounded-md bg-black px-2 py-1 text-[13px] font-extrabold leading-none left-2 text-white">{pub.beforeLabel ?? 'Input'}</span>
+            )}
+          </div>
+          {pub.tag && <span className="absolute top-2 left-2 rounded-md bg-black px-2 py-1 text-[13px] leading-none font-extrabold text-white">{pub.tag}</span>}
+        </div>
+      ) : pub.video ? (
+        <video ref={(v) => { if (v) { v.muted = true; v.play().catch(() => {}) } }} src={pub.video} poster={pub.image} aria-label={pub.alt} autoPlay loop muted playsInline preload="metadata" className="h-[192px] w-[255px] flex-none rounded-2xl bg-white object-cover shadow-[0_4px_14px_rgba(0,0,0,0.45)]" />
+      ) : pub.io ? (
+        <div className="relative h-[192px] w-[255px] flex-none overflow-hidden rounded-2xl shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
+          <img src={pub.image} alt={pub.alt} className="absolute inset-0 h-full w-full object-cover" />
+          <span className="absolute rounded-md px-1.5 py-[3px] text-[11px] font-extrabold leading-none text-white top-1.5 left-1.5 bg-black">View 1</span>
+          <span className="absolute rounded-md px-1.5 py-[3px] text-[11px] font-extrabold leading-none text-white top-[103px] left-1.5 bg-black">View 2</span>
+          <span className="absolute top-2 left-[104px] rounded-md bg-[#e8590c] px-2 py-1 text-[13px] leading-none font-extrabold text-white">Ours</span>
+          <span className="absolute top-1/2 left-[96px] flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#e8590c] shadow-[0_2px_8px_rgba(0,0,0,0.55)]" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 7h9M7.5 3l4 4-4 4" /></svg>
+          </span>
+        </div>
+      ) : (
       <img
-        src={pub.image}
-        alt={pub.alt}
-        className="h-[104px] w-[170px] flex-none rounded-2xl bg-white shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
-        style={{ objectFit: pub.fit ?? 'cover', objectPosition: pub.position }}
-      />
+          src={pub.image}
+          alt={pub.alt}
+          className="h-[192px] w-[255px] flex-none rounded-2xl bg-white shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
+          style={{ objectFit: pub.fit ?? 'cover', objectPosition: pub.position }}
+        />
+      )}
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 self-stretch">
         <Venue pub={pub} />
         <div className="my-auto flex flex-col gap-2">
