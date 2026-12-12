@@ -320,8 +320,11 @@ function IdeaFigure() {
     const ca = a?.getContext('2d'), cb = b?.getContext('2d'), cc = c?.getContext('2d'), co = o?.getContext('2d')
     if (!a || !b || !c || !o || !ca || !cb || !cc || !co) return
     const W = 360, H = 240, SW = 240, SH = 160, TX = 0.42, TY = TX * H / W
-    a.width = b.width = c.width = W
-    a.height = b.height = c.height = H
+    const CW = 600, CH = 400
+    a.width = b.width = W
+    a.height = b.height = H
+    c.width = CW
+    c.height = CH
     const L = unit([0.5, 1, 0.6])
     const balls = [[-0.9, 0.7, -0.6, 0.7, 1, 0.54, 0.3], [1.05, 0.5, 0.4, 0.5, 0.56, 0.89, 1]]
     const out = [0, 0, 0, 0]
@@ -384,8 +387,8 @@ function IdeaFigure() {
       col[3 * k] = out[0]; col[3 * k + 1] = out[1]; col[3 * k + 2] = out[2]
       err[k] = 0.6 * Math.sin(u * 9 + 1) * Math.sin(v * 7 + 2) + 0.4 * Math.sin(u * 23 + v * 17) + 1.4 * (Math.random() - 0.5)
     }
-    const ia = ca.createImageData(W, H), ib = cb.createImageData(W, H), ic = cc.createImageData(W, H)
-    const depth = new Float32Array(W * H)
+    const ia = ca.createImageData(W, H), ib = cb.createImageData(W, H), ic = cc.createImageData(CW, CH)
+    const depth = new Float32Array(CW * CH)
     const hub: V3 = [0, 0.45, -0.9]
     let yaw = 0.72, pitch = 0.39, held = false, touched = false, lastX = 0, lastY = 0
     const down = (e: PointerEvent) => { held = touched = true; lastX = e.clientX; lastY = e.clientY; c.setPointerCapture(e.pointerId) }
@@ -404,21 +407,22 @@ function IdeaFigure() {
     const hints = Array.from({ length: 420 }, () => Math.floor(Math.random() * n))
     const spot = [0, 0]
     // Where source point k lands in a view when its depth is off by `amp`. False if behind the camera.
-    const land = (v: View, k: number, amp: number) => {
+    const land = (v: View, k: number, amp: number, w = W, h = H) => {
       const t = dist[k] * (1 + err[k] * amp * 0.17)
       const x = org[0] + dir[3 * k] * t - v.at[0], y = org[1] + dir[3 * k + 1] * t - v.at[1], z = org[2] + dir[3 * k + 2] * t - v.at[2]
       const far = x * v.f[0] + y * v.f[1] + z * v.f[2]
       if (far < 0.2) return 0
-      spot[0] = ((x * v.r[0] + y * v.r[1] + z * v.r[2]) / far / v.tx * 0.5 + 0.5) * W
-      spot[1] = (0.5 - (x * v.u[0] + y * v.u[1] + z * v.u[2]) / far / v.ty * 0.5) * H
+      spot[0] = ((x * v.r[0] + y * v.r[1] + z * v.r[2]) / far / v.tx * 0.5 + 0.5) * w
+      spot[1] = (0.5 - (x * v.u[0] + y * v.u[1] + z * v.u[2]) / far / v.ty * 0.5) * h
       return far
     }
-    const splat = (v: View, img: ImageData, amp: number) => {
-      const A = img.data
-      for (let i = 0; i < W * H; i++) { A[4 * i] = 10; A[4 * i + 1] = 13; A[4 * i + 2] = 18; A[4 * i + 3] = 255 }
+    const splat = (v: View, img: ImageData, amp: number, clear = false) => {
+      const A = img.data, W = img.width, H = img.height
+      if (clear) A.fill(0)
+      else for (let i = 0; i < W * H; i++) { A[4 * i] = 10; A[4 * i + 1] = 13; A[4 * i + 2] = 18; A[4 * i + 3] = 255 }
       depth.fill(1e9)
       for (let k = 0; k < n; k++) {
-        const far = land(v, k, amp)
+        const far = land(v, k, amp, W, H)
         if (!far) continue
         const cx = Math.round(spot[0]), cy = Math.round(spot[1])
         for (let dy = 0; dy <= 1; dy++) for (let dx = 0; dx <= 1; dx++) {
@@ -427,7 +431,7 @@ function IdeaFigure() {
           const q = py * W + px
           if (far >= depth[q]) continue
           depth[q] = far
-          A[4 * q] = col[3 * k]; A[4 * q + 1] = col[3 * k + 1]; A[4 * q + 2] = col[3 * k + 2]
+          A[4 * q] = col[3 * k]; A[4 * q + 1] = col[3 * k + 1]; A[4 * q + 2] = col[3 * k + 2]; A[4 * q + 3] = 255
         }
       }
     }
@@ -445,8 +449,8 @@ function IdeaFigure() {
       const v = lookAt([0.8 * Math.sin(time * 0.0005), 1.1 + 0.08 * Math.sin(time * 0.0008), 4], to, TX, TY)
       splat(v, ia, amp)
       const turn = touched || still ? yaw : yaw + 0.35 * Math.sin(time * 0.0004)
-      const side = lookAt(add(hub, [Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), Math.cos(turn) * Math.cos(pitch)], 5.9), hub, 0.5, 0.5 * H / W)
-      splat(side, ic, amp)
+      const side = lookAt(add(hub, [Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), Math.cos(turn) * Math.cos(pitch)], 9.4), hub, 0.5, 0.5 * CH / CW)
+      splat(side, ic, amp, true)
       const B = ib.data
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
         const x = (2 * (i + 0.5) / W - 1) * TX, y = (1 - 2 * (j + 0.5) / H) * TY
@@ -495,10 +499,9 @@ function IdeaFigure() {
   const shot = 'aspect-[3/2] w-full rounded-[14px] border border-white/10 bg-[#0a0d12]'
   return (
     <div className="flex flex-col gap-5">
-      <figure className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-2.5">
+      <figure className="mx-auto flex w-full max-w-[780px] flex-col items-center">
         <div className={LABEL}>Same noisy depth</div>
-        <canvas ref={middle} aria-label="Noisy point cloud, drag to rotate" className={`${shot} cursor-grab touch-pan-y active:cursor-grabbing`} />
-        <figcaption className={`text-[13px] ${MUTED}`}>Both start here. Drag to rotate.</figcaption>
+        <canvas ref={middle} aria-label="Noisy point cloud, drag to rotate" className="-mb-4 aspect-[3/2] w-full cursor-grab touch-pan-y active:cursor-grabbing" />
       </figure>
       <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
         <figure className="flex flex-col gap-2.5">
