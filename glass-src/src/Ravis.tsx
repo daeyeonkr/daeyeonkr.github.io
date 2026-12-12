@@ -90,7 +90,7 @@ function Clip({ file, crop, labels }: { file: string; crop: number; labels: stri
       </div>
       <figcaption className="grid text-center text-[12px] font-medium text-[#a9b4c4]" style={{ gridTemplateColumns: `repeat(${labels.length}, 1fr)` }}>
         {labels.map((label) => (
-          <span key={label} className={label.startsWith('RaViS') ? 'font-extrabold text-white' : ''}>
+          <span key={label} className={label.startsWith('RaViS') ? 'font-extrabold text-[#ff8a4c]' : ''}>
             {label}
           </span>
         ))}
@@ -620,7 +620,7 @@ function Numbers() {
               const ours = method.startsWith('RaViS')
               return (
                 <tr key={method} className={ours ? 'bg-white/[0.08] font-bold text-white' : 'border-t border-white/[0.06] text-[#c3cbd7]'}>
-                  <td className={`py-1.5 pr-2 text-left ${ours ? 'rounded-l-lg pl-2' : ''}`}>{method}</td>
+                  <td className={`py-1.5 pr-2 text-left ${ours ? 'rounded-l-lg pl-2 text-[#ff8a4c]' : ''}`}>{method}</td>
                   {cells.map((cell, i) => (
                     <td key={i} className={`px-2 py-1.5 ${ours && i === cells.length - 1 ? 'rounded-r-lg' : ''}`}>{cell}</td>
                   ))}
