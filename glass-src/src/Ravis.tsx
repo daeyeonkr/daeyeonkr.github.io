@@ -592,7 +592,7 @@ function Numbers() {
         <table className="w-full min-w-[680px] border-collapse text-right text-[13.5px] tabular-nums">
           <thead>
             <tr className="text-[#d3d9e3]">
-              <th rowSpan={2} className="pb-1 text-left align-bottom font-semibold">Method</th>
+              <th rowSpan={2} className="pb-1 pl-2 text-left align-bottom font-semibold">Method</th>
               {table.groups.map((group) => (
                 <th key={group} colSpan={3} className="border-b border-white/15 px-2 pb-1 text-center font-semibold">{group}</th>
               ))}
@@ -606,7 +606,7 @@ function Numbers() {
               const ours = method.startsWith('RaViS')
               return (
                 <tr key={method} className={ours ? 'bg-white/[0.08] font-bold text-white' : 'border-t border-white/[0.06] text-[#c3cbd7]'}>
-                  <td className={`py-1.5 pr-2 text-left ${ours ? 'rounded-l-lg pl-2 text-[#ff8a4c]' : ''}`}>{method}</td>
+                  <td className={`py-1.5 pr-2 pl-2 text-left ${ours ? 'rounded-l-lg text-[#ff8a4c]' : ''}`}>{method}</td>
                   {cells.map((cell, i) => (
                     <td key={i} className={`px-2 py-1.5 ${ours && i === cells.length - 1 ? 'rounded-r-lg' : ''}`}>{cell}</td>
                   ))}
