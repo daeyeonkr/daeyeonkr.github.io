@@ -838,11 +838,6 @@ export default function Ravis() {
             <WhaleFigure />
           </Pane>
         </Reveal>
-        <Reveal delay={0.07}>
-          <p className={`${prose} mx-auto mt-7 max-w-[720px] text-center`}>
-            Two patches meet in attention through the relative rotation of their cameras and the relative position of their 3D points. No parameters, invariant to the global frame.
-          </p>
-        </Reveal>
       </section>
 
       <section className={body}>
