@@ -505,12 +505,12 @@ function IdeaFigure() {
       </figure>
       <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
         <figure className="flex flex-col gap-2.5">
-          <div className={`${LABEL} !text-[15px] !text-[#ff8a4c]`}>Rasterization</div>
+          <div className={`${LABEL} !text-[15px] !normal-case !tracking-[0.04em] !text-[#ff8a4c]`}>Rasterization</div>
           <canvas ref={left} aria-hidden className={shot} />
           <figcaption className="text-[15px] font-semibold text-[#ff8f82]">Errors become pixels</figcaption>
         </figure>
         <figure className="flex flex-col gap-2.5">
-          <div className={`${LABEL} !text-[15px] !text-[#7fe3a8]`}>Point-Anchored Geometric Embeddings</div>
+          <div className={`${LABEL} !text-[15px] !normal-case !tracking-[0.04em] !text-[#7fe3a8]`}>Point-Anchored Geometric Embeddings</div>
           <div className="relative">
             <canvas ref={right} aria-hidden className={shot} />
             <canvas ref={over} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full rounded-[14px]" />
