@@ -22,182 +22,6 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const unit = (a: V3): V3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l] }
 
 
-// ---------------------------------------------------------------------------------------------
-// The subject of the page: a small scene as a point cloud, drawn fresh on a canvas. Every point
-// has its own depth error along the ray of the camera that "saw" it; `noise` scales that error.
-
-type Cloud = { pos: Float32Array; nrm: Float32Array; ray: Float32Array; err: Float32Array; shade: Float32Array; pale: Float32Array; n: number }
-
-// A whale, as points on its surface: a tapering body, tail flukes, two pectoral fins and a small dorsal fin.
-// x runs along the body (head at +x), y is up.
-function buildCloud(): Cloud {
-  let seed = 28003
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
-  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd())
-  const pos: number[] = [], nrm: number[] = [], pale: number[] = []
-  const put = (p: number[], n: number[], belly: number) => { const l = Math.hypot(n[0], n[1], n[2]) || 1; pos.push(p[0], p[1], p[2]); nrm.push(n[0] / l, n[1] / l, n[2] / l); pale.push(belly) }
-  const radius = (t: number) => 0.035 + 0.44 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.52)), 0.8)
-  const spine = (t: number) => 0.1 * Math.sin(Math.PI * t) + 0.3 * t * t * t - 0.05
-  const along = (t: number) => 1.35 - 2.9 * t
-  for (let k = 0; k < 9500; ) {
-    const t = rnd(), th = rnd() * 6.2832
-    const r = radius(t)
-    if (rnd() > r / 0.48) continue
-    const cy = Math.cos(th), cz = Math.sin(th)
-    const flat = cy < 0 ? 0.86 : 1 // a slightly flatter belly
-    const dr = (radius(t + 0.01) - radius(t - 0.01)) / 0.02 / 2.9
-    put([along(t), spine(t) + r * cy * flat, r * cz * 0.88], [dr, cy, cz], cy < -0.25 ? Math.min(1, (-cy - 0.25) * 2.2) * (t < 0.7 ? 1 : 0.4) : 0)
-    k++
-  }
-  const tailY = spine(1)
-  for (let k = 0; k < 1700; k++) {
-    const side = k % 2 ? 1 : -1, u = Math.sqrt(rnd()), v = rnd()
-    const up = k % 4 < 2 ? 1 : -1
-    put([-1.5 - 0.42 * Math.pow(u, 1.4) - v * 0.34 * (1 - u * 0.85), tailY + 0.03 * u + up * 0.012, side * u * 0.74], [0.05, up, 0], 0)
-  }
-  for (let k = 0; k < 1300; k++) {
-    const side = k % 2 ? 1 : -1, u = Math.sqrt(rnd()), v = rnd()
-    const up = k % 4 < 2 ? 1 : -1
-    put([0.62 - 0.55 * u - v * 0.26 * (1 - u * 0.75), -0.2 - 0.3 * u + up * 0.012, side * (0.3 + 0.62 * u)], [0, up, side * 0.5 * up], 0)
-  }
-  for (let k = 0; k < 350; k++) {
-    const u = Math.sqrt(rnd()), v = rnd(), side = k % 2 ? 1 : -1
-    const t = 0.66
-    put([along(t) - 0.2 * u - v * 0.22 * (1 - u), spine(t) + radius(t) + 0.17 * u - 0.03, side * 0.012], [0, 0.2, side], 0)
-  }
-  const n = pale.length
-  const ray = new Float32Array(3 * n), err = new Float32Array(n), shade = new Float32Array(n)
-  const eye = [2.6, 1.2, 3.2], sun = unit([0.35, 0.85, 0.4])
-  for (let i = 0; i < n; i++) {
-    const d = [pos[3 * i] - eye[0], pos[3 * i + 1] - eye[1], pos[3 * i + 2] - eye[2]]
-    const len = Math.hypot(d[0], d[1], d[2])
-    ray[3 * i] = d[0] / len; ray[3 * i + 1] = d[1] / len; ray[3 * i + 2] = d[2] / len
-    err[i] = gauss()
-    shade[i] = (0.3 + 0.7 * Math.max(0, nrm[3 * i] * sun[0] + nrm[3 * i + 1] * sun[1] + nrm[3 * i + 2] * sun[2])) * (1 + 0.5 * pale[i])
-  }
-  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), ray, err, shade, pale: new Float32Array(pale), n }
-}
-
-let cloud: Cloud | undefined
-
-// An armchair, as points on the faces of its boxes: seat, back, two arms and four legs.
-function buildChair(): Cloud {
-  let seed = 4242
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
-  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd())
-  // [centre x, y, z, size x, y, z]
-  const boxes = [
-    [0, -0.12, 0.04, 1.1, 0.26, 1.0], // seat
-    [0, 0.5, -0.42, 1.1, 1.0, 0.2], // back
-    [-0.64, 0.14, 0.02, 0.18, 0.6, 1.04], [0.64, 0.14, 0.02, 0.18, 0.6, 1.04], // arms
-    [-0.58, -0.55, 0.42, 0.11, 0.62, 0.11], [0.58, -0.55, 0.42, 0.11, 0.62, 0.11], [-0.58, -0.55, -0.42, 0.11, 0.62, 0.11], [0.58, -0.55, -0.42, 0.11, 0.62, 0.11], // legs
-  ]
-  const pos: number[] = [], nrm: number[] = [], ray: number[] = [], err: number[] = [], shade: number[] = []
-  const eye = [2.6, 1.2, 3.2], sun = unit([0.4, 0.8, 0.45])
-  for (const [cx, cy, cz, sx, sy, sz] of boxes) {
-    const size = [sx, sy, sz], centre = [cx, cy, cz]
-    for (let axis = 0; axis < 3; axis++) {
-      const a = (axis + 1) % 3, b = (axis + 2) % 3
-      for (const sign of [-1, 1]) {
-        const count = Math.round(size[a] * size[b] * 2100)
-        for (let k = 0; k < count; k++) {
-          const p = [...centre]
-          p[axis] += (sign * size[axis]) / 2
-          p[a] += (rnd() - 0.5) * size[a]
-          p[b] += (rnd() - 0.5) * size[b]
-          const n = [0, 0, 0]
-          n[axis] = sign
-          const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]], len = Math.hypot(d[0], d[1], d[2])
-          pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]); ray.push(d[0] / len, d[1] / len, d[2] / len)
-          err.push(gauss())
-          shade.push(0.36 + 0.64 * Math.max(0, n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2]))
-        }
-      }
-    }
-  }
-  const n = err.length
-  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), ray: new Float32Array(ray), err: new Float32Array(err), shade: new Float32Array(shade), pale: new Float32Array(n), n }
-}
-
-let chair: Cloud | undefined
-
-function PointCloud({ noise, className = '', subject = 'whale' }: { noise: () => number; className?: string; subject?: 'whale' | 'chair' }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const want = useRef(noise)
-  want.current = noise
-  useEffect(() => {
-    const canvas = ref.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    const sits = subject === 'chair'
-    const c = sits ? (chair ??= buildChair()) : (cloud ??= buildCloud())
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let frame = 0
-    let visible = true
-    let amp = want.current()
-    const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
-    seen.observe(canvas)
-    const draw = (time: number) => {
-      frame = requestAnimationFrame(draw)
-      if (!visible) return
-      const ratio = Math.min(2, window.devicePixelRatio || 1)
-      const w = Math.round(canvas.clientWidth * ratio)
-      const h = Math.round(canvas.clientHeight * ratio)
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
-      amp += (want.current() - amp) * 0.08
-      const angle = sits ? (still ? 0.6 : 0.6 + time * 0.00022) : still ? -0.6 : -0.6 + 0.4 * Math.sin(time * 0.00035)
-      const bob = still ? 0 : 0.05 * Math.sin(time * 0.0009)
-      const ca = Math.cos(angle), sa = Math.sin(angle)
-      const ct = Math.cos(0.36), st = Math.sin(0.36)
-      const scale = sits ? Math.min(w, h) * 0.44 : Math.min(w * 0.235, h * 0.44)
-      const dot = Math.max(1, ratio * (sits ? 1.9 : 1.25))
-      ctx.clearRect(0, 0, w, h)
-      for (let i = 0; i < c.n; i++) {
-        const e = c.err[i] * amp
-        const x = c.pos[3 * i] + (sits ? 0 : 0.25) + c.ray[3 * i] * e
-        const y = c.pos[3 * i + 1] + bob + c.ray[3 * i + 1] * e
-        const z = c.pos[3 * i + 2] + c.ray[3 * i + 2] * e
-        const rx = x * ca + z * sa
-        const rz = z * ca - x * sa
-        const ty = y * ct - rz * st
-        const tz = rz * ct + y * st
-        const persp = 3.4 / (3.4 - tz)
-        const grey = Math.round(255 * Math.min(1, c.shade[i] * (0.72 + 0.2 * tz)))
-        ctx.fillStyle = sits ? `rgb(${Math.min(255, grey + 40)},${Math.min(255, grey + 28)},${Math.min(255, grey + 14)})` : `rgb(${Math.round(grey * 0.8)},${Math.round(grey * 0.9)},${grey})`
-        ctx.fillRect(w / 2 + rx * scale * persp, h / 2 - ty * scale * persp, dot, dot)
-      }
-    }
-    frame = requestAnimationFrame(draw)
-    return () => { cancelAnimationFrame(frame); seen.disconnect() }
-  }, [])
-  return <canvas ref={ref} aria-hidden className={className} />
-}
-
-// How far the page has scrolled through an element: 0 when its top reaches the top of the window,
-// 1 when its bottom leaves (or, with `pinned`, when its sticky child lets go).
-function useProgress(pinned = false) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [p, setP] = useState(0)
-  useEffect(() => {
-    let frame = 0
-    const read = () => {
-      frame = 0
-      const el = ref.current
-      if (!el) return
-      const box = el.getBoundingClientRect()
-      const span = pinned ? box.height - window.innerHeight : box.height
-      setP(clamp(-box.top / Math.max(1, span)))
-    }
-    const on = () => { frame ||= requestAnimationFrame(read) }
-    read()
-    window.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); cancelAnimationFrame(frame) }
-  }, [pinned])
-  return [ref, p] as const
-}
-
-// Copy that fades up the first time it is scrolled to.
 function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -970,65 +794,7 @@ function Hero() {
   )
 }
 
-// PSNR under per-pixel depth noise of growing strength (600 RealEstate10K scenes, poses and latents fixed).
-const levels: { sigma: number; pvsm: number; ours: number }[] = [
-  { sigma: 0, pvsm: 26.27, ours: 28.28 },
-  { sigma: 0.1, pvsm: 25.37, ours: 27.38 },
-  { sigma: 0.2, pvsm: 24.36, ours: 26.87 },
-  { sigma: 0.4, pvsm: 22.5, ours: 25.88 },
-]
-
-// Pinned: scrolling turns the depth noise up. The cloud is a drawing of that noise, the numbers are measured.
-function Study() {
-  const [ref, p] = useProgress(true)
-  const at = Math.min(levels.length - 1, Math.floor(p * levels.length))
-  const level = levels[at]
-  const noise = useRef(0)
-  noise.current = 0.012 + level.sigma * 0.5
-  const readout: [string, string, boolean][] = [
-    ['Depth noise', level.sigma.toFixed(1), false],
-    ['PVSM, rasterized', level.pvsm.toFixed(2) + ' dB', false],
-    ['RaViS, attended', level.ours.toFixed(2) + ' dB', true],
-    ['Gap', '+' + (level.ours - level.pvsm).toFixed(2) + ' dB', true],
-  ]
-  return (
-    <div ref={ref} className="relative h-[340vh]">
-      <div className="sticky top-0 mx-auto flex h-screen max-w-[1240px] flex-col justify-center gap-6 px-6 py-10">
-        <div id="study" className="flex items-center gap-4">
-          <span className={`${LABEL} flex-none whitespace-nowrap`}>03 — Study</span>
-          <Rule />
-        </div>
-        <div className="grid min-h-0 flex-1 grid-cols-1 items-center gap-6 min-[900px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-          <div className="flex flex-col gap-4">
-            <h2 className="font-serif text-[clamp(28px,3.4vw,42px)] leading-[1.06] font-medium tracking-[-0.015em]">
-              Keep scrolling. The geometry gets <Em>worse</Em>.
-            </h2>
-            <p className={`max-w-[360px] font-mono text-[12.5px] leading-[1.75] ${MUTED}`}>
-              Noise is added to the GFM depth only. PVSM rasterizes it, RaViS attends to it.
-            </p>
-            <div className="flex gap-1.5">
-              {levels.map((l, i) => (
-                <span key={l.sigma} className={`h-[3px] flex-1 ${i <= at ? 'bg-[#ff8a4c]' : 'bg-white/15'}`} />
-              ))}
-            </div>
-          </div>
-          <PointCloud noise={() => noise.current} className="h-[min(52vh,520px)] w-full" />
-        </div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-4 min-[900px]:grid-cols-4">
-          {readout.map(([label, value, strong]) => (
-            <div key={label} className="flex flex-col gap-1">
-              <span className={LABEL}>{label}</span>
-              <span className={`font-mono text-[clamp(20px,2.4vw,30px)] font-semibold tabular-nums ${strong ? 'text-white' : 'text-[#a9b4c4]'}`}>{value}</span>
-            </div>
-          ))}
-        </div>
-        <p className={`${LABEL} !normal-case !tracking-normal`}>Point cloud illustrative. PSNR measured at each level.</p>
-      </div>
-    </div>
-  )
-}
-
-const nav: [string, string][] = [['Idea', '#idea'], ['PAGE', '#page'], ['Study', '#study'], ['Videos', '#videos'], ['Numbers', '#numbers']]
+const nav: [string, string][] = [['Idea', '#idea'], ['PAGE', '#page'], ['Videos', '#videos'], ['Numbers', '#numbers']]
 
 const cmpLabels = ['LVSM', 'LagerNVS', 'PVSM', 'RaViS (Ours)']
 
@@ -1078,10 +844,8 @@ export default function Ravis() {
         </Reveal>
       </section>
 
-      <Study />
-
       <section className={body}>
-        <Head id="videos" n="04" label="Videos">
+        <Head id="videos" n="03" label="Videos">
           The same camera path, four methods. Watch the <Em>fine structure</Em>.
         </Head>
         <Reveal>
@@ -1120,7 +884,7 @@ export default function Ravis() {
       </section>
 
       <section className={body}>
-        <Head id="numbers" n="05" label="Numbers">
+        <Head id="numbers" n="04" label="Numbers">
           Best on <Em>every metric</Em> of five benchmarks, with estimated cameras only.
         </Head>
         <Reveal>
@@ -1139,7 +903,7 @@ export default function Ravis() {
 
       <footer className="mx-auto flex max-w-[1240px] flex-col gap-6 overflow-hidden px-6 pt-10">
         <div className="flex items-center gap-4">
-          <span className={`${LABEL} flex-none whitespace-nowrap`}>06 — BibTeX</span>
+          <span className={`${LABEL} flex-none whitespace-nowrap`}>05 — BibTeX</span>
           <Rule />
         </div>
         <pre className="overflow-x-auto font-mono text-[12.5px] leading-[1.7] text-[#c3cbd7]">{bibtex}</pre>
