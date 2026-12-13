@@ -299,7 +299,7 @@ function Contact() {
                   </svg>
                 </a>
               </GlassButton>
-        <GlassButton asChild material="tinted" className="w-10 bg-[#4285f4] !px-0 text-white">
+        <GlassButton asChild material="tinted" className="w-10 bg-white !px-0 text-[#4285f4]">
           <a href="https://scholar.google.com/citations?user=IXeWMPIAAAAJ" target="_blank" rel="noreferrer" aria-label="Google Scholar" title="Google Scholar">
             <svg viewBox="0 0 24 24" aria-hidden fill="currentColor">
               <path d="M12 3 1.500 9.500 12 16l8.500-5.260V16.500h2v-7zM5.500 13.800V17c0 1.900 2.900 3.500 6.500 3.500s6.500-1.600 6.500-3.500v-3.200L12 17.850z" />
