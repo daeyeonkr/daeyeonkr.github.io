@@ -191,7 +191,7 @@ function Venue({ pub }: { pub: Pub }) {
       <GlassButton asChild size="sm" material="tinted" pull={false} className="pointer-events-none min-w-[44px] cursor-default bg-orange-600 !font-extrabold text-white">
         <span>{pub.venue ?? ''}</span>
       </GlassButton>
-      {pub.award && <span className="text-xs font-semibold text-[#8fe4ff]">★ {pub.award}</span>}
+      {pub.award && <span className="text-[14.5px] font-semibold text-[#f5c451]">★ {pub.award}</span>}
     </div>
   )
 }
