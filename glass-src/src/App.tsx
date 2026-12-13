@@ -198,14 +198,14 @@ function Venue({ pub }: { pub: Pub }) {
 
 function Publication({ pub }: { pub: Pub }) {
   return (
-    <Pane optics={pub.first ? SILVER : PLAIN} radius={28} className="flex flex-wrap items-center gap-x-6 gap-y-[18px] p-[22px]">
+    <Pane optics={pub.first ? SILVER : PLAIN} radius={28} outer="@container" className="flex flex-col gap-x-6 gap-y-[18px] p-[18px] @min-[600px]:flex-row @min-[600px]:items-center @min-[600px]:p-[22px]">
       {pub.before ? (
-        <div className="relative h-[192px] w-[255px] flex-none overflow-hidden rounded-2xl shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
+        <div className="@container relative aspect-[255/192] w-full flex-none overflow-hidden rounded-2xl @min-[600px]:w-[255px] shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
           <style>{'@keyframes ba-w{0%,100%{width:22%}50%{width:78%}}@media (prefers-reduced-motion:reduce){.ba-a{animation:none!important}}'}</style>
           <img src={pub.image} alt={pub.alt} className="absolute inset-0 h-full w-full object-cover" />
           <span className="absolute bottom-2 rounded-md bg-[#e8590c] px-2 py-1 text-[13px] font-extrabold leading-none right-2 text-white">{pub.afterLabel ?? 'Ours'}</span>
           <div className="ba-a absolute inset-y-0 left-0 overflow-hidden border-r-2 border-white" style={{ width: '50%', animation: 'ba-w 7s ease-in-out infinite' }}>
-            <img src={pub.before} alt="" className="h-full w-[255px] max-w-none object-cover" />
+            <img src={pub.before} alt="" className="h-full w-[100cqw] max-w-none object-cover" />
             {pub.beforeLabel !== '' && (
               <span className="absolute bottom-2 rounded-md bg-black px-2 py-1 text-[13px] font-extrabold leading-none left-2 text-white">{pub.beforeLabel ?? 'Input'}</span>
             )}
@@ -213,14 +213,14 @@ function Publication({ pub }: { pub: Pub }) {
           {pub.tag && <span className="absolute top-2 left-2 rounded-md bg-black px-2 py-1 text-[13px] leading-none font-extrabold text-white">{pub.tag}</span>}
         </div>
       ) : pub.video ? (
-        <video ref={(v) => { if (v) { v.muted = true; v.play().catch(() => {}) } }} src={pub.video} poster={pub.image} aria-label={pub.alt} autoPlay loop muted playsInline preload="metadata" className="h-[192px] w-[255px] flex-none rounded-2xl bg-white object-cover shadow-[0_4px_14px_rgba(0,0,0,0.45)]" />
+        <video ref={(v) => { if (v) { v.muted = true; v.play().catch(() => {}) } }} src={pub.video} poster={pub.image} aria-label={pub.alt} autoPlay loop muted playsInline preload="metadata" className="aspect-[255/192] w-full flex-none rounded-2xl bg-white @min-[600px]:w-[255px] object-cover shadow-[0_4px_14px_rgba(0,0,0,0.45)]" />
       ) : pub.io ? (
-        <div className="relative h-[192px] w-[255px] flex-none overflow-hidden rounded-2xl shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
+        <div className="@container relative aspect-[255/192] w-full flex-none overflow-hidden rounded-2xl @min-[600px]:w-[255px] shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
           <img src={pub.image} alt={pub.alt} className="absolute inset-0 h-full w-full object-cover" />
           <span className="absolute rounded-md px-1.5 py-[3px] text-[11px] font-extrabold leading-none text-white top-1.5 left-1.5 bg-black">View 1</span>
-          <span className="absolute rounded-md px-1.5 py-[3px] text-[11px] font-extrabold leading-none text-white top-[103px] left-1.5 bg-black">View 2</span>
-          <span className="absolute top-2 left-[104px] rounded-md bg-[#e8590c] px-2 py-1 text-[13px] leading-none font-extrabold text-white">Ours</span>
-          <span className="absolute top-1/2 left-[96px] flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#e8590c] shadow-[0_2px_8px_rgba(0,0,0,0.55)]" aria-hidden="true">
+          <span className="absolute rounded-md px-1.5 py-[3px] text-[11px] font-extrabold leading-none text-white top-[53.6%] left-1.5 bg-black">View 2</span>
+          <span className="absolute top-2 left-[40.8%] rounded-md bg-[#e8590c] px-2 py-1 text-[13px] leading-none font-extrabold text-white">Ours</span>
+          <span className="absolute top-1/2 left-[37.6%] flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#e8590c] shadow-[0_2px_8px_rgba(0,0,0,0.55)]" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 7h9M7.5 3l4 4-4 4" /></svg>
           </span>
         </div>
@@ -228,14 +228,14 @@ function Publication({ pub }: { pub: Pub }) {
       <img
           src={pub.image}
           alt={pub.alt}
-          className="h-[192px] w-[255px] flex-none rounded-2xl bg-white shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
+          className="aspect-[255/192] w-full flex-none rounded-2xl bg-white @min-[600px]:w-[255px] shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
           style={{ objectFit: pub.fit ?? 'cover', objectPosition: pub.position }}
         />
       )}
-      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 self-stretch">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 self-stretch">
         <Venue pub={pub} />
         <div className="my-auto flex flex-col gap-2">
-          <h3 className="font-serif text-[22px] font-semibold leading-[1.3] tracking-[-0.2px]">{pub.title}</h3>
+          <h3 className="font-serif text-[20px] font-semibold leading-[1.3] @min-[600px]:text-[22px] tracking-[-0.2px]">{pub.title}</h3>
           <p className={`text-[13.5px] ${pub.first ? 'text-[#d3d9e3]' : 'text-[#a9b4c4]'}`}>
             {pub.authors.map((author, i) => (
               <span key={author}>
@@ -321,20 +321,22 @@ export default function App() {
   return (
     <div className="relative">
       <Light />
-      <div className="mx-auto flex max-w-[1420px] flex-wrap items-start gap-x-10 gap-y-9 px-6 pt-8 pb-14 text-[15px] leading-[1.6]">
-        <Pane ownLight optics={PLAIN} radius={32} outer="max-w-[320px] flex-[1_1_280px] min-[860px]:sticky min-[860px]:top-6" className="flex flex-col gap-[18px] p-[22px]">
-          <img src={IMG + '4ad99913-sm.webp'} alt="Daeyeon Kim" className="aspect-[4/5] w-full rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
-          <div className="flex flex-col gap-1">
-            <h1 className="mb-1.5 font-serif text-[31px] leading-[1.1] tracking-[-0.6px]">Daeyeon Kim</h1>
-            <div className="text-[13px] font-medium">M.S. Student</div>
-            <a className="link text-[13px]" href="https://cg.postech.ac.kr/">
-              Computer Graphics Lab, POSTECH
-            </a>
-            <div className="text-[13px] text-[#a9b4c4]">
-              Advised by{' '}
-              <a className="link" href="https://www.scho.pe.kr/home">
-                Prof. Sunghyun Cho
+      <div className="mx-auto flex max-w-[1420px] flex-wrap items-start gap-x-10 gap-y-9 px-4 pt-5 pb-14 min-[640px]:px-6 min-[640px]:pt-8 text-[15px] leading-[1.6]">
+        <Pane ownLight optics={PLAIN} radius={32} outer="flex-[1_1_280px] min-[928px]:max-w-[320px] min-[928px]:sticky min-[928px]:top-6" className="flex flex-col gap-[18px] p-[22px]">
+          <div className="flex items-center gap-[18px] min-[928px]:flex-col min-[928px]:items-stretch">
+            <img src={IMG + '4ad99913-sm.webp'} alt="Daeyeon Kim" className="aspect-[4/5] w-[112px] flex-none rounded-[18px] min-[928px]:w-full min-[928px]:rounded-[22px] object-cover object-[50%_20%] shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="mb-1.5 font-serif text-[31px] leading-[1.1] tracking-[-0.6px]">Daeyeon Kim</h1>
+              <div className="text-[13px] font-medium">M.S. Student</div>
+              <a className="link text-[13px]" href="https://cg.postech.ac.kr/">
+                Computer Graphics Lab, POSTECH
               </a>
+              <div className="text-[13px] text-[#a9b4c4]">
+                Advised by{' '}
+                <a className="link" href="https://www.scho.pe.kr/home">
+                  Prof. Sunghyun Cho
+                </a>
+              </div>
             </div>
           </div>
           <div aria-hidden className="h-px bg-linear-to-r from-white/0 via-white/20 to-white/0" />
@@ -360,7 +362,7 @@ export default function App() {
             </Pane>
           </section>
           <Section title="Publications">
-            <div className="grid auto-rows-fr gap-[18px]">
+            <div className="grid gap-[18px] min-[1100px]:auto-rows-fr">
               {pubs.map((pub) => (
                 <Publication key={pub.title} pub={pub} />
               ))}
@@ -384,7 +386,7 @@ export default function App() {
                   ['B.S. in Computer Science & Engineering', 'Feb. 2020 – Feb. 2025', false],
                 ].map(([deg, when, now]) => (
                   <li key={deg as string} className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-2.5 pl-[33px]">
-                    <span className={`absolute top-1/2 left-0 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full ${now ? 'bg-[#ff8a4c] shadow-[0_0_0_4px_rgba(255,138,76,0.2)]' : 'border-2 border-[#8b97a8] bg-[#14171d]'}`} />
+                    <span className={`absolute top-[24px] left-0 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full ${now ? 'bg-[#ff8a4c] shadow-[0_0_0_4px_rgba(255,138,76,0.2)]' : 'border-2 border-[#8b97a8] bg-[#14171d]'}`} />
                     <span className="text-[17px] font-semibold">{deg}</span>
                     <span className="flex-none text-sm text-[#a9b4c4] tabular-nums">{when}</span>
                   </li>
