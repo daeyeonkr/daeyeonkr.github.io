@@ -169,15 +169,18 @@ export function Section({ title, children }: { title: string; children: ReactNod
   )
 }
 
-function Info({ title, lines }: { title: string; lines: string[] }) {
+function Info({ title, lines, logo }: { title: string; lines: string[]; logo?: string }) {
   return (
-    <Pane optics={PLAIN} radius={22} className="px-[22px] py-[18px]">
-      <div className="mb-0.5 text-[17px] font-semibold">{title}</div>
-      {lines.map((line) => (
-        <div key={line} className="text-sm text-[#a9b4c4]">
-          {line}
-        </div>
-      ))}
+    <Pane optics={PLAIN} radius={22} className="flex items-center gap-[18px] px-[22px] py-[18px]">
+      {logo && <img src={logo} alt="POSTECH" className="h-[56px] w-[56px] flex-none rounded-full" />}
+      <div className="min-w-0">
+        <div className="mb-0.5 text-[17px] font-semibold">{title}</div>
+        {lines.map((line) => (
+          <div key={line} className="text-sm text-[#a9b4c4]">
+            {line}
+          </div>
+        ))}
+      </div>
     </Pane>
   )
 }
@@ -353,7 +356,7 @@ export default function App() {
               <a className="link" href="https://www.scho.pe.kr/home">
                 Prof. Sunghyun Cho
               </a>
-              . I'm interested in novel view synthesis, image processing, and 3D reconstruction.
+              . I work on reconstructing and rendering the visual world from images and videos, including novel view synthesis, 3D reconstruction, and image restoration.
             </Pane>
           </section>
           <Section title="Publications">
@@ -367,10 +370,27 @@ export default function App() {
             <Info title="Undergraduate Outstanding Paper Award" lines={['KCGS 2024, Korea · Jul. 2024', 'For “Enhancing a Neural-Network-based ISP Model through Positional Encoding”']} />
           </Section>
           <Section title="Education">
-            <div className="flex flex-col gap-3.5">
-              <Info title="M.S. in Computer Science & Engineering, POSTECH" lines={['Feb. 2025 – Present', 'Computer Graphics Lab', 'Advisor: Prof. Sunghyun Cho']} />
-              <Info title="B.S. in Computer Science & Engineering, POSTECH" lines={['Feb. 2020 – Feb. 2025']} />
-            </div>
+            <Pane optics={PLAIN} radius={22} className="px-[26px] py-[22px]">
+              <div className="mb-4 flex items-center gap-4">
+                <img src={IMG + 'postech.webp'} alt="" className="h-[60px] w-[60px] flex-none rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.5)]" />
+                <div className="min-w-0">
+                  <div className="font-serif text-[23px] leading-[1.15] font-semibold tracking-[-0.2px]">POSTECH</div>
+                  <div className="text-sm text-[#a9b4c4]">Pohang University of Science and Technology</div>
+                </div>
+              </div>
+              <ol className="relative ml-[29px] border-l border-white/20">
+                {[
+                  ['M.S. in Computer Science & Engineering', 'Feb. 2025 – Present', true],
+                  ['B.S. in Computer Science & Engineering', 'Feb. 2020 – Feb. 2025', false],
+                ].map(([deg, when, now]) => (
+                  <li key={deg as string} className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-2.5 pl-[33px]">
+                    <span className={`absolute top-1/2 left-0 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full ${now ? 'bg-[#ff8a4c] shadow-[0_0_0_4px_rgba(255,138,76,0.2)]' : 'border-2 border-[#8b97a8] bg-[#14171d]'}`} />
+                    <span className="text-[17px] font-semibold">{deg}</span>
+                    <span className="flex-none text-sm text-[#a9b4c4] tabular-nums">{when}</span>
+                  </li>
+                ))}
+              </ol>
+            </Pane>
           </Section>
           <Section title="Certifications">
             <Info title="Certified Accounting Manager (CAM)" lines={['Samil PwC · 2023']} />
