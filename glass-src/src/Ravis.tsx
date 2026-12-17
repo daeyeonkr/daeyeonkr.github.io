@@ -292,12 +292,12 @@ function IdeaFigure() {
   }, [])
   const shot = 'aspect-[3/2] w-full rounded-[14px] border border-white/10 bg-[#0a0d12]'
   return (
-    <div className="flex flex-col gap-5">
-      <figure className="mx-auto flex w-full max-w-[780px] flex-col items-center">
+    <div className="idea-fig flex flex-col gap-5">
+      <figure className="idea-cloud mx-auto flex w-full max-w-[780px] flex-col items-center">
         <div className={`${LABEL} !text-[15px] !normal-case !tracking-[0.04em] !text-[#d3d9e3]`}>Noisy Depth</div>
         <canvas ref={middle} aria-label="Noisy point cloud, drag to rotate" className="-mb-4 aspect-[3/2] w-full cursor-grab touch-pan-y active:cursor-grabbing" />
       </figure>
-      <div className="grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
+      <div className="idea-pair grid grid-cols-1 gap-5 min-[760px]:grid-cols-2">
         <figure className="flex flex-col gap-2.5">
           <div className={`${LABEL} !text-[15px] !normal-case !tracking-[0.04em] !text-[#ff8a4c]`}>Rasterization</div>
           <canvas ref={left} aria-hidden className={shot} />
@@ -312,7 +312,7 @@ function IdeaFigure() {
           <figcaption className="text-[15px] font-semibold text-[#7fe3a8]">Errors stay soft cues</figcaption>
         </figure>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="idea-meter flex items-center gap-4">
         <div className={`${LABEL} flex-none`}>Depth noise</div>
         <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
           <div ref={meter} className="h-full w-0 rounded-full bg-[#ff8a4c]" />

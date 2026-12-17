@@ -73,3 +73,12 @@
   .page-to { transform: rotate(90deg); }
 }
 .page-par { font-style: normal; margin: 0 0.12em; }
+
+/* The Idea figure on a short, wide screen: the point cloud on the left, the two renders stacked on the right. */
+@media (min-width: 1000px) and (max-height: 980px) {
+  .idea-fig { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 340px); gap: 14px 22px; align-items: center; }
+  .idea-fig .idea-cloud { max-width: none; }
+  .idea-fig .idea-pair { grid-template-columns: 1fr; gap: 14px; }
+  .idea-fig .idea-pair figure { gap: 6px; }
+  .idea-fig .idea-meter { grid-column: 1 / -1; }
+}
