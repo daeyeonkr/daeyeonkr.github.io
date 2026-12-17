@@ -1037,7 +1037,7 @@ export default function Ravis() {
 
       <section className={body}>
         <Head id="numbers" n="04" label="Numbers">
-          <span className="min-[1100px]:whitespace-nowrap">Best on <Em>every metric</Em> of five benchmarks.</span>
+          <span className="min-[1100px]:whitespace-nowrap"><span className={PIGMENT}>Best on</span> <Em>every metric</Em> of five benchmarks.</span>
         </Head>
         <Reveal>
           <Numbers />
