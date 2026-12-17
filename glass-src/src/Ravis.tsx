@@ -104,8 +104,28 @@ function IdeaFigure() {
     c.width = CW
     c.height = CH
     const L = unit([0.5, 1, 0.6])
-    const balls = [[-0.9, 0.7, -0.6, 0.7, 1, 0.54, 0.3], [1.05, 0.5, 0.4, 0.5, 0.56, 0.89, 1]]
-    const out = [0, 0, 0, 0]
+    const balls = [[-0.9, 0.7, -0.6, 0.7, 1, 0.54, 0.3]]
+    // The blue cube stands on the floor, turned a little about the vertical.
+    const HALF = 0.42, CUBE = [0.8, HALF, 0.3], CS = Math.cos(0.5), SN = Math.sin(0.5)
+    const out = [0, 0, 0, 0], face = [0, 0, 0]
+    // Distance to the cube along a ray, with the face it meets left in `face`. -1 on a miss.
+    const box = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number) => {
+      const px = ox - CUBE[0], pz = oz - CUBE[2]
+      const o = [CS * px - SN * pz, oy - CUBE[1], SN * px + CS * pz], d = [CS * dx - SN * dz, dy, SN * dx + CS * dz]
+      let near = -1e9, far = 1e9, axis = 0, sign = 0
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(d[i]) < 1e-9) { if (Math.abs(o[i]) > HALF) return -1; continue }
+        const t1 = (-HALF - o[i]) / d[i], t2 = (HALF - o[i]) / d[i]
+        const lo = Math.min(t1, t2), hi = Math.max(t1, t2)
+        if (lo > near) { near = lo; axis = i; sign = d[i] > 0 ? -1 : 1 }
+        if (hi < far) far = hi
+      }
+      if (near > far || near < 1e-3) return -1
+      const n = [0, 0, 0]
+      n[axis] = sign
+      face[0] = CS * n[0] + SN * n[2]; face[1] = n[1]; face[2] = -SN * n[0] + CS * n[2]
+      return near
+    }
     const ball = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, s: number[]) => {
       const cx = ox - s[0], cy = oy - s[1], cz = oz - s[2]
       const half = cx * dx + cy * dy + cz * dz
@@ -125,6 +145,8 @@ function IdeaFigure() {
           r = s[4]; g = s[5]; bl = s[6]
         }
       }
+      const tc = box(ox, oy, oz, dx, dy, dz)
+      if (tc > 0 && tc < t) { t = tc; nx = face[0]; ny = face[1]; nz = face[2]; r = 0.56; g = 0.89; bl = 1 }
       if (dy < 0) {
         const tf = -oy / dy
         if (tf < t) {
@@ -147,6 +169,7 @@ function IdeaFigure() {
       if (floor) {
         const px = ox + dx * t, pz = oz + dz * t
         for (const s of balls) if (ball(px, 0.001, pz, L[0], L[1], L[2], s) > 0) light *= 0.55
+        if (box(px, 0.001, pz, L[0], L[1], L[2]) > 0) light *= 0.55
       }
       out[0] = 255 * r * light; out[1] = 255 * g * light; out[2] = 255 * bl * light; out[3] = t
     }
@@ -300,8 +323,9 @@ function IdeaFigure() {
   )
 }
 
-// The whale, two cameras, and the photo each camera takes. Point at a spot in one photo and the same
-// 3D point lights up in the other, with a line from it to each camera.
+// Two cameras and the photo each takes. A patch of view i and a patch of view j are each anchored at their own
+// 3D point; the figure writes out what relates the pair: the offset between the points, R_i(p_j - p_i), and
+// the turn between the cameras, R_i R_j^T. Point at a spot in a photo to move that view's patch.
 type View = { at: V3; f: V3; r: V3; u: V3; tx: number; ty: number }
 const lookAt = (at: V3, to: V3, tx: number, ty: number): View => {
   const f = unit(sub3(to, at)), r = unit(cross(f, [0, 1, 0]))
@@ -315,7 +339,7 @@ const see = (v: View, p: V3): V3 => {
 
 const TINTS = ['#8fe4ff', '#ffb37a']
 
-// The two balls on a checkered slab from the Idea figure, as coloured points.
+// An orange ball and a blue cube on a checkered slab, as coloured points.
 type Scene = { pos: Float32Array; col: Float32Array; n: number }
 let balls: Scene | undefined
 function buildBalls(): Scene {
@@ -323,36 +347,59 @@ function buildBalls(): Scene {
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
   const pos: number[] = [], col: number[] = []
   const sun = unit([0.45, 1, 0.55])
-  const set = [[-0.75, 0.05, -0.15, 0.6, 1, 0.54, 0.3], [0.8, -0.13, 0.4, 0.42, 0.56, 0.89, 1]]
   const FLOOR = -0.55
+  const ball = [-0.75, 0.05, -0.15, 0.6, 1, 0.54, 0.3]
+  // the cube stands on the slab, turned a little about the vertical: centre, half side, turn, colour
+  const HALF = 0.37, TURN = 0.5, cube: V3 = [0.8, FLOOR + HALF, 0.4], BLUE = [0.56, 0.89, 1]
+  const cs = Math.cos(TURN), sn = Math.sin(TURN)
+  // into the cube's own axes and back
+  const into = (v: V3): V3 => [cs * v[0] - sn * v[2], v[1], sn * v[0] + cs * v[2]]
+  const out = (v: V3): V3 => [cs * v[0] + sn * v[2], v[1], -sn * v[0] + cs * v[2]]
+  const sunIn = into(sun)
   for (let k = 0; k < 20000; k++) {
     const x = -1.75 + 3.4 * rnd(), z = -1.2 + 2.5 * rnd()
     let light = 0.95
-    for (const b of set) {
-      // is the way to the sun blocked by this ball?
-      const c: V3 = [x - b[0], FLOOR - b[1], z - b[2]]
-      const half = dot3(c, sun), disc = half * half - (dot3(c, c) - b[3] * b[3])
-      if (disc > 0 && -half - Math.sqrt(disc) > 0) light *= 0.5
+    // is the way to the sun blocked by the ball?
+    const c: V3 = [x - ball[0], FLOOR - ball[1], z - ball[2]]
+    const half = dot3(c, sun), disc = half * half - (dot3(c, c) - ball[3] * ball[3])
+    if (disc > 0 && -half - Math.sqrt(disc) > 0) light *= 0.5
+    // or by the cube? (a ray against a box, in the cube's axes)
+    const o = into([x - cube[0], FLOOR + 0.001 - cube[1], z - cube[2]])
+    let t0 = 0, t1 = 1e9
+    for (let a = 0; a < 3; a++) {
+      const lo = (-HALF - o[a]) / sunIn[a], hi = (HALF - o[a]) / sunIn[a]
+      t0 = Math.max(t0, Math.min(lo, hi)); t1 = Math.min(t1, Math.max(lo, hi))
     }
+    if (t0 < t1) light *= 0.5
     const dark = (Math.floor((x + 4) * 2) + Math.floor((z + 4) * 2)) & 1
     pos.push(x, FLOOR, z)
     col.push((dark ? 0.36 : 0.62) * light, (dark ? 0.4 : 0.66) * light, (dark ? 0.47 : 0.72) * light)
   }
-  for (const b of set) {
-    for (let k = 0; k < 26000 * b[3] * b[3]; k++) {
-      const y = 2 * rnd() - 1, a = 6.2832 * rnd(), r = Math.sqrt(1 - y * y)
-      const n: V3 = [r * Math.cos(a), y, r * Math.sin(a)]
-      const light = 0.34 + 0.66 * Math.max(0, dot3(n, sun))
-      pos.push(b[0] + n[0] * b[3], b[1] + n[1] * b[3], b[2] + n[2] * b[3])
-      col.push(b[4] * light, b[5] * light, b[6] * light)
-    }
+  for (let k = 0; k < 26000 * ball[3] * ball[3]; k++) {
+    const y = 2 * rnd() - 1, a = 6.2832 * rnd(), r = Math.sqrt(1 - y * y)
+    const n: V3 = [r * Math.cos(a), y, r * Math.sin(a)]
+    const light = 0.34 + 0.66 * Math.max(0, dot3(n, sun))
+    pos.push(ball[0] + n[0] * ball[3], ball[1] + n[1] * ball[3], ball[2] + n[2] * ball[3])
+    col.push(ball[4] * light, ball[5] * light, ball[6] * light)
+  }
+  // the cube's top and four sides (its underside is never seen)
+  const faces: [number, number][] = [[1, 1], [0, 1], [0, -1], [2, 1], [2, -1]]
+  for (let k = 0; k < 9500; k++) {
+    const [axis, sign] = faces[Math.floor(rnd() * 5)]
+    const q: V3 = [HALF * (2 * rnd() - 1), HALF * (2 * rnd() - 1), HALF * (2 * rnd() - 1)]
+    q[axis] = sign * HALF
+    const n: V3 = [0, 0, 0]
+    n[axis] = sign
+    const w = out(q), light = 0.34 + 0.66 * Math.max(0, dot3(out(n), sun))
+    pos.push(cube[0] + w[0], cube[1] + w[1], cube[2] + w[2])
+    col.push(BLUE[0] * light, BLUE[1] * light, BLUE[2] * light)
   }
   return { pos: new Float32Array(pos), col: new Float32Array(col), n: pos.length / 3 }
 }
 
 function WhaleFigure() {
+  const strip = useRef<HTMLDivElement>(null)
   const refs = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)]
-  const [hidden, setHidden] = useState(-1)
   useEffect(() => {
     const canvases = refs.map((r) => r.current)
     if (canvases.some((c) => !c)) return
@@ -377,13 +424,17 @@ function WhaleFigure() {
       return { xy, depth, front, order }
     })
     const colour = (i: number, light = 1) => `rgb(${Math.round(255 * c.col[3 * i] * light)},${Math.round(255 * c.col[3 * i + 1] * light)},${Math.round(255 * c.col[3 * i + 2] * light)})`
-    // start on a spot both cameras can see
-    let pick = 0, best = 1e9
-    for (let i = 0; i < c.n; i++) {
-      if (!seen[0].front[i] || !seen[1].front[i]) continue
-      const d = Math.hypot(c.pos[3 * i] + 0.6, c.pos[3 * i + 1] - 0.5, c.pos[3 * i + 2] - 0.3)
-      if (d < best) { best = d; pick = i }
+    // one patch per view, each starting on a spot its own camera can see: i on the near ball, j on the far one
+    const nearest = (k: number, to: V3) => {
+      let hit = 0, best = 1e9
+      for (let i = 0; i < c.n; i++) {
+        if (!seen[k].front[i]) continue
+        const d = Math.hypot(c.pos[3 * i] - to[0], c.pos[3 * i + 1] - to[1], c.pos[3 * i + 2] - to[2])
+        if (d < best) { best = d; hit = i }
+      }
+      return hit
     }
+    const picks = [nearest(0, [-0.75, 0.6, 0.2]), nearest(1, [0.95, 0.2, 0.7])]
     let dirty = true
     const fit = (canvas: HTMLCanvasElement) => {
       const ratio = Math.min(2, window.devicePixelRatio || 1)
@@ -410,16 +461,51 @@ function WhaleFigure() {
         ctx.fillStyle = colour(i)
         ctx.fillRect(((s.xy[2 * i] + 1) / 2) * w - dot / 2, ((1 - s.xy[2 * i + 1]) / 2) * h - dot / 2, dot, dot)
       }
-      const x = ((s.xy[2 * pick] + 1) / 2) * w, y = ((1 - s.xy[2 * pick + 1]) / 2) * h, half = w / 22
+      // this view's own patch, and (dashed, in its tint) where the other view's point falls here
+      const half = w / 22
+      const at2 = (i: number) => [((s.xy[2 * i] + 1) / 2) * w, ((1 - s.xy[2 * i + 1]) / 2) * h]
       ctx.lineWidth = 1.6 * ratio
-      if (s.front[pick]) {
-        glow(ctx, x, y, w / 7, TINTS[k])
-        ctx.strokeStyle = '#ffffff'
-        ctx.strokeRect(x - half, y - half, 2 * half, 2 * half)
-      } else {
-        ctx.setLineDash([5 * ratio, 4 * ratio]); ctx.strokeStyle = TINTS[k]
-        ctx.strokeRect(x - half, y - half, 2 * half, 2 * half); ctx.setLineDash([])
+      const o = picks[1 - k]
+      if (s.front[o]) {
+        const [ox, oy] = at2(o)
+        ctx.setLineDash([5 * ratio, 4 * ratio]); ctx.strokeStyle = TINTS[1 - k]
+        ctx.strokeRect(ox - half * 0.7, oy - half * 0.7, 1.4 * half, 1.4 * half); ctx.setLineDash([])
       }
+      const [x, y] = at2(picks[k])
+      glow(ctx, x, y, w / 7, TINTS[k])
+      ctx.strokeStyle = '#ffffff'
+      ctx.strokeRect(x - half, y - half, 2 * half, 2 * half)
+    }
+    // a line of maths on a canvas: [text, colour, 'sub' | 'sup' | '', bold]
+    type Bit = [string, string, string?, boolean?]
+    const maths = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number, bits: Bit[], align: 'left' | 'center' = 'center') => {
+      const font = (b: Bit) => `italic ${b[3] ? 600 : 400} ${b[2] ? size * 0.62 : size}px Newsreader, Georgia, serif`
+      const widths = bits.map((b) => { ctx.font = font(b); return ctx.measureText(b[0]).width })
+      let at = x - (align === 'center' ? widths.reduce((a, b) => a + b, 0) / 2 : 0)
+      ctx.textAlign = 'left'
+      // a dark edge under the letters keeps them readable over the points
+      ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.22; ctx.strokeStyle = 'rgba(6,8,12,0.85)'
+      const dy = (b: Bit) => (b[2] === 'sub' ? size * 0.2 : b[2] === 'sup' ? -size * 0.42 : 0)
+      // every edge first, then every letter, so no letter's edge covers its neighbour
+      let x0 = at
+      bits.forEach((b, k) => { ctx.font = font(b); ctx.strokeText(b[0], x0, y + dy(b)); x0 += widths[k] })
+      bits.forEach((b, k) => { ctx.font = font(b); ctx.fillStyle = b[1]; ctx.fillText(b[0], at, y + dy(b)); at += widths[k] })
+    }
+    const tag = (ctx: CanvasRenderingContext2D, x: number, y: number, ratio: number, text: string) => {
+      ctx.font = `500 ${10.5 * ratio}px 'Azeret Mono', monospace`
+      ctx.textAlign = 'center'; ctx.fillStyle = '#a9b4c4'
+      const anyCtx = ctx as CanvasRenderingContext2D & { letterSpacing?: string }
+      anyCtx.letterSpacing = `${1.6 * ratio}px`
+      ctx.fillText(text, x, y)
+      anyCtx.letterSpacing = '0px'
+    }
+    const head = (ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, size: number) => {
+      const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l
+      ctx.beginPath()
+      ctx.moveTo(x - size * (ux + 0.55 * -uy), y - size * (uy + 0.55 * ux))
+      ctx.lineTo(x, y)
+      ctx.lineTo(x - size * (ux - 0.55 * -uy), y - size * (uy - 0.55 * ux))
+      ctx.stroke()
     }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const drawMain = (time: number) => {
@@ -447,8 +533,9 @@ function WhaleFigure() {
         ctx.fillStyle = colour(i, 0.9)
         ctx.fillRect(x, y, dot, dot)
       }
-      const p = add(at(pick), [0, bob, 0])
+      const ps = picks.map((i) => add(at(i), [0, bob, 0]))
       cams.forEach((cam, k) => {
+        const p = ps[k]
         const mid = add(cam.at, cam.f, 0.7)
         const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(mid, cam.r, a * 0.7 * cam.tx), cam.u, b * 0.7 * cam.ty))
         // the line from the point to this camera
@@ -465,8 +552,37 @@ function WhaleFigure() {
         ctx.font = `${12 * ratio}px 'Azeret Mono', monospace`; ctx.textAlign = 'center'; ctx.fillStyle = TINTS[k]
         ctx.fillText(k ? 'VIEW J' : 'VIEW I', lx, ly + 10 * ratio)
       })
-      const [x, y] = px(p)
-      glow(ctx, x, y, w / 26, '#ffffff')
+      const INK = '#f2f5f9'
+      const [xi, yi] = px(ps[0]), [xj, yj] = px(ps[1])
+      // relative position: a dashed arrow from point i to point j, and its formula beside it
+      const flow = still ? 0 : -(time * 0.012 * ratio) % (12 * ratio)
+      const gap = Math.hypot(xj - xi, yj - yi) || 1, ux = (xj - xi) / gap, uy = (yj - yi) / gap, pad = w / 60
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8 * ratio; ctx.lineCap = 'round'
+      if (gap > 3 * pad) {
+        ctx.setLineDash([7 * ratio, 5 * ratio]); ctx.lineDashOffset = flow
+        ctx.beginPath(); ctx.moveTo(xi + ux * pad, yi + uy * pad); ctx.lineTo(xj - ux * pad, yj - uy * pad); ctx.stroke()
+        ctx.setLineDash([])
+        head(ctx, xj - ux * pad, yj - uy * pad, ux, uy, 8 * ratio)
+      }
+      glow(ctx, xi, yi, w / 30, TINTS[0]); glow(ctx, xj, yj, w / 30, TINTS[1])
+      const size = Math.max(15 * ratio, w / 34)
+      maths(ctx, xi - w / 70, yi - w / 60, size * 0.78, [['p', TINTS[0], '', true], ['i', TINTS[0], 'sub']], 'left')
+      maths(ctx, xj + w / 110, yj + w / 28, size * 0.78, [['p', TINTS[1], '', true], ['j', TINTS[1], 'sub']], 'left')
+      // the formula sits above the arrow's middle, out of the points' way
+      const mx = (xi + xj) / 2, my = Math.min(yi, yj) - h * 0.2
+      tag(ctx, mx, my - size * 1.05, ratio, 'RELATIVE POSITION')
+      maths(ctx, mx, my, size, [['R', INK], ['i', TINTS[0], 'sub'], [' (', INK], ['p', TINTS[1], '', true], ['j', TINTS[1], 'sub'], [' − ', INK], ['p', TINTS[0], '', true], ['i', TINTS[0], 'sub'], ['\u2009)', INK]])
+      // relative rotation: a dashed arc from camera to camera, and its formula under it
+      const [ax, ay] = px(add(cams[0].at, [0.25, -0.62, 0])), [bx, by] = px(add(cams[1].at, [-0.25, -0.62, 0]))
+      const cx = (ax + bx) / 2, cy = Math.max(ay, by) + h * 0.13
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8 * ratio
+      ctx.setLineDash([7 * ratio, 5 * ratio]); ctx.lineDashOffset = flow
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(cx, cy, bx, by); ctx.stroke()
+      ctx.setLineDash([])
+      head(ctx, ax, ay, ax - cx, ay - cy, 8 * ratio); head(ctx, bx, by, bx - cx, by - cy, 8 * ratio)
+      const ry = (ay + by) / 4 + cy / 2
+      tag(ctx, cx, ry + size * 1.1, ratio, 'RELATIVE ROTATION')
+      maths(ctx, cx, ry + size * 2.3, size, [['R', INK], ['i', TINTS[0], 'sub'], [' R', INK], ['j', TINTS[1], 'sub'], ['⊤', INK, 'sup']])
     }
     let frame = 0, visible = true
     const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
@@ -480,53 +596,73 @@ function WhaleFigure() {
         const d = Math.hypot(s.xy[2 * i] - x, (s.xy[2 * i + 1] - y) * 0.75)
         if (d < gap) { gap = d; hit = i }
       }
-      if (hit < 0 || hit === pick) return
-      pick = hit; dirty = true
-      setHidden(seen[1 - k].front[hit] ? -1 : 1 - k)
+      if (hit < 0 || hit === picks[k]) return
+      picks[k] = hit; dirty = true
     }
     let touched = -1e9, stepped = 0
     const loop = (time: number) => {
       frame = requestAnimationFrame(loop)
       if (!visible) return
-      // left alone, the spot drifts slowly across view i
+      // left alone, each view's spot drifts slowly across its own photo
       if (!still && time - touched > 2500 && time - stepped > 80) {
         stepped = time
-        choose(0, 0.02 + 0.6 * Math.sin(time * 0.00019), -0.12 + 0.42 * Math.sin(time * 0.00029 + 1))
+        choose(0, -0.36 + 0.16 * Math.sin(time * 0.00019), -0.02 + 0.2 * Math.sin(time * 0.00029 + 1))
+        choose(1, 0.2 + 0.16 * Math.sin(time * 0.00023 + 2), -0.3 + 0.17 * Math.sin(time * 0.00017))
       }
       photos.forEach(fit)
       if (dirty) { dirty = false; drawPhoto(0); drawPhoto(1) }
       drawMain(time)
     }
     frame = requestAnimationFrame(loop)
+    let calm = 0
     const offs = photos.map((canvas, k) => {
       const move = (event: PointerEvent) => {
         const box = canvas.getBoundingClientRect()
         const x = ((event.clientX - box.left) / box.width) * 2 - 1, y = 1 - ((event.clientY - box.top) / box.height) * 2
         touched = performance.now()
         choose(k, x, y)
+        // the term that depends on the two points lights up while one of them moves
+        strip.current?.classList.add('live')
+        clearTimeout(calm)
+        calm = window.setTimeout(() => strip.current?.classList.remove('live'), 500)
       }
       canvas.addEventListener('pointermove', move)
       canvas.addEventListener('pointerdown', move)
       return () => { canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerdown', move) }
     })
-    return () => { cancelAnimationFrame(frame); watch.disconnect(); offs.forEach((off) => off()) }
+    return () => { cancelAnimationFrame(frame); clearTimeout(calm); watch.disconnect(); offs.forEach((off) => off()) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <div className="flex flex-col gap-4">
-      <canvas ref={refs[0]} aria-label="Two balls on a checkered slab between two cameras, with a line from one point to each camera" className="mx-auto aspect-[16/9] w-full max-w-[900px]" />
-      <div className="mx-auto grid w-full max-w-[900px] grid-cols-2 gap-4">
+    <div className="page-fig">
+      <canvas ref={refs[0]} aria-label="A ball and a cube on a checkered slab between two cameras. A point seen by view i and a point seen by view j are joined by an arrow labelled R i times p j minus p i, and the two cameras by an arc labelled R i times R j transposed." className="page-main mx-auto aspect-[16/9] w-full max-w-[900px]" />
+      <div className="page-shots mx-auto grid w-full max-w-[900px] grid-cols-2 gap-4">
         {['View i', 'View j'].map((name, k) => (
           <figure key={name} className="flex flex-col gap-2">
             <canvas ref={refs[k + 1]} aria-label={`The photo taken by ${name}`} className="aspect-[4/3] w-full cursor-crosshair touch-none rounded-[12px] border" style={{ borderColor: TINTS[k] + '88' }} />
             <figcaption className={`${LABEL} flex justify-between gap-2`}>
               <span style={{ color: TINTS[k] }}>{name}</span>
-              {hidden === k && <span>hidden from this view</span>}
             </figcaption>
           </figure>
         ))}
       </div>
-      <p className={`${LABEL} text-center`}>Move over a photo</p>
+      <div ref={strip} className="page-strip">
+        <span className="page-term page-pos">
+          <span className={LABEL}>Relative position</span>
+          <i>R<sub>i</sub> <span className="page-par">(</span><b style={{ color: TINTS[1] }}>p<sub>j</sub></b> − <b style={{ color: TINTS[0] }}>p<sub>i</sub></b><span className="page-par">)</span></i>
+        </span>
+        <span className="page-plus">+</span>
+        <span className="page-term">
+          <span className={LABEL}>Relative rotation</span>
+          <i>R<sub>i</sub> R<sub>j</sub><sup>⊤</sup></i>
+        </span>
+        <span className="page-plus page-to">→</span>
+        <span className="page-term page-attn">
+          <span className={LABEL}>Enters</span>
+          <i>attention <span className="page-par">(</span>i, j<span className="page-par">)</span></i>
+        </span>
+      </div>
+      <p className={`${LABEL} page-note text-center`}>Move over a photo to move its patch</p>
     </div>
   )
 }
