@@ -785,7 +785,7 @@ function HeroScene() {
 
 function Hero() {
   return (
-    <header className="relative mx-auto flex max-w-[1240px] flex-col items-center gap-5 px-6 pt-8 pb-8 text-center">
+    <header className="relative mx-auto flex max-w-[1240px] flex-col items-center gap-5 px-6 pt-[clamp(44px,6vw,84px)] pb-8 text-center">
       <HeroScene />
       <div className="relative font-serif text-[clamp(120px,29vw,400px)] leading-[0.92] font-medium tracking-[-0.04em] whitespace-nowrap select-none">RaViS</div>
       <div className="relative -mx-6 flex flex-col items-center gap-5 self-stretch px-6 pt-6 pb-16">
@@ -794,6 +794,9 @@ function Hero() {
         <Em>Attend to the geometry</Em>, do not rasterize it.
       </p>
       <div aria-hidden className="my-2 h-px w-24 bg-white/30" />
+      <GlassButton asChild material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !px-5 !text-[17px] !font-extrabold tracking-[0.02em] text-white">
+        <span>ICLR 2027</span>
+      </GlassButton>
       <h1 className="font-serif text-[clamp(17px,2.3vw,31px)] leading-[1.15] font-medium tracking-[-0.01em] text-[#d3d9e3] min-[700px]:whitespace-nowrap">
         Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
       </h1>
@@ -802,7 +805,6 @@ function Hero() {
         <a href="https://www.scho.pe.kr/home" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white">Sunghyun Cho</a>
         <span className={`${LABEL} mt-1.5 block`}>* Equal contribution</span>
         <span className="mt-3 block text-[19px] font-medium text-white">POSTECH</span>
-        <span className="mt-3 block text-[22px] font-semibold tracking-[0.02em] text-[#ff8a4c]">ICLR 2027</span>
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
@@ -826,7 +828,10 @@ export default function Ravis() {
       <Light />
       <nav className="sticky top-0 z-50 border-b border-white/15 bg-black/70 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-[1240px] items-center justify-between gap-6 px-6">
-          <a href="#top" className="font-serif text-[20px] font-medium tracking-[-0.01em]">RaViS.</a>
+          <a href="#top" className="flex items-center gap-2.5">
+            <span className="font-serif text-[20px] font-medium tracking-[-0.01em]">RaViS.</span>
+            <span className="rounded-md bg-orange-600 px-2 py-[3px] text-[11px] leading-none font-extrabold tracking-[0.04em] text-white">ICLR 2027</span>
+          </a>
           <div className="hidden gap-6 min-[700px]:flex">
             {nav.map(([name, href]) => (
               <a key={href} href={href} className={`${LABEL} transition-colors hover:text-white`}>{name}</a>
