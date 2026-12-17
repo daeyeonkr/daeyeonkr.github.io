@@ -317,7 +317,6 @@ function IdeaFigure() {
         <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
           <div ref={meter} className="h-full w-0 rounded-full bg-[#ff8a4c]" />
         </div>
-        <div className={`${LABEL} hidden flex-none min-[560px]:block`}>Illustrative</div>
       </div>
     </div>
   )
