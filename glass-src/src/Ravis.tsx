@@ -522,9 +522,9 @@ function WhaleFigure() {
       ctx.strokeStyle = 'rgba(255,255,255,0.1)'
       for (let k = -5; k <= 5; k++) { path([[k, -1.5, -3], [k, -1.5, 5]]); ctx.stroke(); if (k >= -3) { path([[-5, -1.5, k], [5, -1.5, k]]); ctx.stroke() } }
       ctx.fillStyle = 'rgba(0,0,0,0.55)'
-      const ring: V3[] = []
-      for (let a = 0; a < 6.2832; a += 0.3) ring.push([-0.05 + 1.9 * Math.cos(a), -1.5, 0.05 + 1.3 * Math.sin(a)])
-      path(ring, true); ctx.fill()
+      // the slab is a rectangle, so its shadow is one too, pushed away from the sun
+      const sx = -0.43, sz = -0.52
+      path([[-1.75 + sx, -1.5, -1.2 + sz], [1.65 + sx, -1.5, -1.2 + sz], [1.65 + sx, -1.5, 1.3 + sz], [-1.75 + sx, -1.5, 1.3 + sz]], true); ctx.fill()
       const bob = 0
       const dot = Math.max(1.2, w / 420)
       for (let i = 0; i < c.n; i++) {
