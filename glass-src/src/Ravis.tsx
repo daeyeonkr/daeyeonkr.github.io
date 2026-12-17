@@ -634,6 +634,7 @@ function WhaleFigure() {
   }, [])
   return (
     <div className="page-fig">
+      <p className={`${LABEL} page-note text-center`}>Move over a photo to move its patch</p>
       <canvas ref={refs[0]} aria-label="A ball and a cube on a checkered slab between two cameras. A point seen by view i and a point seen by view j are joined by an arrow labelled R i times p j minus p i, and the two cameras by an arc labelled R i times R j transposed." className="page-main mx-auto aspect-[16/9] w-full max-w-[900px]" />
       <div className="page-shots mx-auto grid w-full max-w-[900px] grid-cols-2 gap-4">
         {['View i', 'View j'].map((name, k) => (
@@ -645,23 +646,21 @@ function WhaleFigure() {
           </figure>
         ))}
       </div>
-      <div ref={strip} className="page-strip">
-        <span className="page-term page-pos">
-          <span className={LABEL}>Relative position</span>
-          <i>R<sub>i</sub> <span className="page-par">(</span><b style={{ color: TINTS[1] }}>p<sub>j</sub></b> − <b style={{ color: TINTS[0] }}>p<sub>i</sub></b><span className="page-par">)</span></i>
+      <div ref={strip} className="page-strip page-eq">
+        <i><b style={{ color: TINTS[0] }}>q<sub>i</sub></b><sup>⊤</sup></i>
+        <span className="page-mat">
+          <span className="page-cell page-rot">
+            <span className={LABEL}>Relative rotation</span>
+            <i>R<sub>i</sub> R<sub>j</sub><sup>⊤</sup></i>
+          </span>
+          <span className="page-cell page-pos">
+            <span className={LABEL}>Relative position</span>
+            <i>R<sub>i</sub> <span className="page-par">(</span><b style={{ color: TINTS[1] }}>p<sub>j</sub></b> − <b style={{ color: TINTS[0] }}>p<sub>i</sub></b><span className="page-par">)</span></i>
+          </span>
         </span>
-        <span className="page-plus">+</span>
-        <span className="page-term">
-          <span className={LABEL}>Relative rotation</span>
-          <i>R<sub>i</sub> R<sub>j</sub><sup>⊤</sup></i>
-        </span>
-        <span className="page-plus page-to">→</span>
-        <span className="page-term page-attn">
-          <span className={LABEL}>Enters</span>
-          <i>attention <span className="page-par">(</span>i, j<span className="page-par">)</span></i>
-        </span>
+        <i><b style={{ color: TINTS[1] }}>k<sub>j</sub></b></i>
+        <span className={`${LABEL} page-lead`}>Attention</span>
       </div>
-      <p className={`${LABEL} page-note text-center`}>Move over a photo to move its patch</p>
     </div>
   )
 }
