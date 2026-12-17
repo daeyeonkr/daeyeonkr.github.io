@@ -794,7 +794,7 @@ function Hero() {
         <Em>Attend to the geometry</Em>, do not rasterize it.
       </p>
       <div aria-hidden className="my-2 h-px w-24 bg-white/30" />
-      <GlassButton asChild material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !px-5 !text-[17px] !font-extrabold tracking-[0.02em] text-white">
+      <GlassButton asChild material="tinted" pull={false} className="pointer-events-none cursor-default bg-orange-600 !h-auto !px-7 !py-2.5 !text-[24px] !font-extrabold tracking-[0.02em] text-white">
         <span>ICLR 2027</span>
       </GlassButton>
       <h1 className="font-serif text-[clamp(17px,2.3vw,31px)] leading-[1.15] font-medium tracking-[-0.01em] text-[#d3d9e3] min-[700px]:whitespace-nowrap">
@@ -828,10 +828,7 @@ export default function Ravis() {
       <Light />
       <nav className="sticky top-0 z-50 border-b border-white/15 bg-black/70 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-[1240px] items-center justify-between gap-6 px-6">
-          <a href="#top" className="flex items-center gap-2.5">
-            <span className="font-serif text-[20px] font-medium tracking-[-0.01em]">RaViS.</span>
-            <span className="rounded-md bg-orange-600 px-2 py-[3px] text-[11px] leading-none font-extrabold tracking-[0.04em] text-white">ICLR 2027</span>
-          </a>
+          <a href="#top" className="font-serif text-[20px] font-medium tracking-[-0.01em]">RaViS.</a>
           <div className="hidden gap-6 min-[700px]:flex">
             {nav.map(([name, href]) => (
               <a key={href} href={href} className={`${LABEL} transition-colors hover:text-white`}>{name}</a>
