@@ -620,11 +620,11 @@ function Numbers() {
   )
 }
 
-const bibtex = `@article{kim2026ravis,
-  title   = {Raster-Free View Synthesis with Point-Anchored Geometric Embeddings},
-  author  = {Kim, Daeyeon and Kim, Jinhyeok and Cho, Sunghyun},
-  note    = {Under review},
-  year    = {2026}
+const bibtex = `@inproceedings{kim2027ravis,
+  title     = {Raster-Free View Synthesis with Point-Anchored Geometric Embeddings},
+  author    = {Kim, Daeyeon and Kim, Jinhyeok and Cho, Sunghyun},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
 }`
 
 
@@ -802,6 +802,7 @@ function Hero() {
         <a href="https://www.scho.pe.kr/home" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white">Sunghyun Cho</a>
         <span className={`${LABEL} mt-1.5 block`}>* Equal contribution</span>
         <span className="mt-3 block text-[19px] font-medium text-white">POSTECH</span>
+        <span className="mt-3 block text-[22px] font-semibold tracking-[0.02em] text-[#ff8a4c]">ICLR 2027</span>
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
