@@ -186,6 +186,7 @@ function Contact() {
       <LinkButton href="https://scholar.google.com/citations?user=IXeWMPIAAAAJ" aria-label="Google Scholar" title="Google Scholar" className={ROUND}>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 3 1.5 9.5 12 16l8.5-5.26V16.5h2v-7zM5.5 13.8V17c0 1.9 2.9 3.5 6.5 3.5s6.5-1.6 6.5-3.5v-3.2L12 17.85z" /></svg>
       </LinkButton>
+      <LinkButton href="/assets/CV_Daeyeon_Kim.pdf" aria-label="CV (PDF)" title="CV (PDF)" className={`${ROUND} text-[14px] !font-extrabold`}>CV</LinkButton>
       <span className="note" aria-live="polite">{copied ? 'Email copied' : ''}</span>
     </div>
   )
