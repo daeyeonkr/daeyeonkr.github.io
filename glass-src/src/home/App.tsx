@@ -141,8 +141,8 @@ const ROUND = 'size-10 [&_svg]:size-5'
 function Glass() {
   return <GlassLayer material="clear" live />
 }
-function LinkButton({ className, children, ...rest }: ComponentProps<'a'>) {
-  return <a data-glass-host="" className={`${BUTTON} ${className}`} {...rest}><Glass />{children}</a>
+function LinkButton({ className, children, tinted, ...rest }: ComponentProps<'a'> & { tinted?: boolean }) {
+  return <a data-glass-host="" className={`${BUTTON} ${className}`} {...rest}>{tinted ? <GlassLayer material="tinted" live /> : <Glass />}{children}</a>
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -181,10 +181,10 @@ function Contact() {
         <Glass />
         <svg {...line}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
       </button>
-      <LinkButton href="https://www.linkedin.com/in/daeyeon-kim-879247331" aria-label="LinkedIn" title="LinkedIn" className={ROUND}>
+      <LinkButton href="https://www.linkedin.com/in/daeyeon-kim-879247331" aria-label="LinkedIn" title="LinkedIn" tinted className={`${ROUND} !bg-[#0a66c2] !text-white`}>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6c.6-1.1 2-1.9 3.7-1.9 3.3 0 4 2.1 4 5V21h-4v-5.7c0-1.4-.3-2.5-1.7-2.5s-1.8 1-1.8 2.5V21h-4z" /></svg>
       </LinkButton>
-      <LinkButton href="https://scholar.google.com/citations?user=IXeWMPIAAAAJ" aria-label="Google Scholar" title="Google Scholar" className={ROUND}>
+      <LinkButton href="https://scholar.google.com/citations?user=IXeWMPIAAAAJ" aria-label="Google Scholar" title="Google Scholar" tinted className={`${ROUND} !bg-white !text-[#4285f4]`}>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 3 1.5 9.5 12 16l8.5-5.26V16.5h2v-7zM5.5 13.8V17c0 1.9 2.9 3.5 6.5 3.5s6.5-1.6 6.5-3.5v-3.2L12 17.85z" /></svg>
       </LinkButton>
       <span className="note" aria-live="polite">{copied ? 'Email copied' : ''}</span>
