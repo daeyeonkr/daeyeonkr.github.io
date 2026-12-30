@@ -250,7 +250,7 @@ export default function App() {
         <div className="stack">{pubs.map((pub, i) => <Publication key={pub.title} pub={pub} figure={FIGURES[i]} />)}</div>
       </Section>
 
-      <Section title="Awards &amp; Scholarships">
+      <Section title="Honors &amp; Awards">
         <div className="stack even">
           <Card>
             <b className="title">Master’s Excellence Scholarship (Science &amp; Engineering)</b>
