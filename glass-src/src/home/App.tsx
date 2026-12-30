@@ -5,7 +5,7 @@ import { Dots } from './Dots'
 import { FIGURES } from './figures'
 
 const ME = 'Daeyeon Kim'
-type Pub = { title: string; authors: string[]; venue: string; award?: string; note?: string; links: [keyof typeof icons, string][] }
+type Pub = { title: string; authors: string[]; venue: string; award?: string; links: [keyof typeof icons, string][] }
 
 const line = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 const icons = {
@@ -45,7 +45,6 @@ const pubs: Pub[] = [
       "Sunghyun Cho"
     ],
     "venue": "ICLR 2027",
-    "note": "* equal contribution",
     "links": [
       [
         "Project",
@@ -211,7 +210,6 @@ function Publication({ pub, figure }: { pub: Pub; figure: (typeof FIGURES)[numbe
           {pub.authors.map((name, i) => (
             <span key={name}>{i > 0 && ', '}{name.replace('*', '') === ME ? <b>{name}</b> : name}</span>
           ))}
-          {pub.note && ` (${pub.note})`}
         </div>
         <div className="links">
           {pub.links.map(([label, href]) => (
