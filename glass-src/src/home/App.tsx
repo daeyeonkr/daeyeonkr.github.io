@@ -288,6 +288,8 @@ export default function App() {
       </Section>
 
       <footer>© 2026 Daeyeon Kim · Pohang, Republic of Korea</footer>
+      {/* Counts visits, unseen. The numbers and the map are at https://mapmyvisitors.com/web/1caay */}
+      <img src="https://mapmyvisitors.com/map.png?cl=7f95bf&w=300&t=tt&d=BW_QpjcESji8rUO0-ZcRh-FjzTvzFh7Luxcc2sjWTus&co=ffffff&cmo=ffcb45&cmn=f59f00&ct=0d2b5d" alt="" aria-hidden width="1" height="1" className="pointer-events-none absolute opacity-0" />
       </main>
     </div>
   )
