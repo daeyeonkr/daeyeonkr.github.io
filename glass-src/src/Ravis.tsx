@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 
-import { icons, Pane, PLAIN } from './App'
+import { icons, Pane, PLAIN } from './glass'
 import { Light } from './Light'
 
 // Where the videos are served from: the page's own folder, unless a build says otherwise.
