@@ -281,7 +281,7 @@ export default function App() {
         <Card>
           <b className="title">Republic of Korea Army</b>
           <div className="sub">Aug. 2022 – Jan. 2024</div>
-          <div className="sub">15th Infantry Division Artillery Brigade, Target Acquisition Battery · Hwacheon, Gangwon-do</div>
+          <div className="sub">15th Infantry Division Artillery Brigade, Target Acquisition Battery</div>
         </Card>
       </Section>
 
