@@ -941,7 +941,9 @@ function Hero() {
         <span className="mt-3 block text-[19px] font-medium text-white">POSTECH</span>
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-        <GlassButton disabled icon={icons.Paper} iconPosition="start">Paper (soon)</GlassButton>
+        <GlassButton asChild icon={icons.Paper} iconPosition="start">
+          <a href="https://arxiv.org/abs/2612.47825" target="_blank" rel="noreferrer">Paper</a>
+        </GlassButton>
         <GlassButton disabled icon={icons.Code} iconPosition="start">Code (soon)</GlassButton>
       </div>
       </div>

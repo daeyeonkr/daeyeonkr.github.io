@@ -49,6 +49,10 @@ const pubs: Pub[] = [
       [
         "Project",
         "https://daeyeonkr.github.io/publication/ravis/"
+      ],
+      [
+        "Paper",
+        "https://arxiv.org/abs/2612.47825"
       ]
     ]
   },
