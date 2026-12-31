@@ -73,10 +73,12 @@
 .page-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 14px 3px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 11px; background: rgba(255, 255, 255, 0.04); transition: border-color 0.3s, background-color 0.3s, box-shadow 0.3s; }
 .page-strip.live .page-pos { border-color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.1); box-shadow: 0 0 22px rgba(143, 228, 255, 0.25); }
 @media (max-width: 640px) {
-  .page-strip { font-size: 19px; gap: 6px 7px; }
-  .page-mat { gap: 6px; padding: 5px 10px; }
-  .page-cell { padding: 5px 7px 2px; }
-  .page-cell > span:first-child { font-size: 8.5px; letter-spacing: 0.08em; }
+  /* a phone is too narrow for one-line labels: they take two lines, so q, the matrix and k stay on one */
+  .page-strip { display: grid; grid-template-columns: repeat(3, auto); font-size: min(24px, 5.3vw); gap: 8px 0.3em; }
+  .page-lead { grid-column: 1 / -1; }
+  .page-mat { gap: 0.3em; padding: 5px 0.5em; }
+  .page-cell { padding: 6px 0.4em 2px; }
+  .page-cell > span:first-child { width: min-content; font-size: min(9.5px, 2.4vw); line-height: 1.35; letter-spacing: 0.08em; text-align: center; }
 }
 
 /* The Idea figure on a short, wide screen: the point cloud on the left, the two renders stacked on the right. */

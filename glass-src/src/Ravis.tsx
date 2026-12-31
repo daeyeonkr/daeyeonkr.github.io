@@ -549,7 +549,9 @@ function WhaleFigure() {
         ctx.fillStyle = TINTS[k]; ctx.fill()
         const [lx, ly] = px(add(cam.at, [0, -0.28, 0]))
         ctx.font = `${12 * ratio}px 'Azeret Mono', monospace`; ctx.textAlign = 'center'; ctx.fillStyle = TINTS[k]
-        ctx.fillText(k ? 'VIEW J' : 'VIEW I', lx, ly + 10 * ratio)
+        const name = k ? 'VIEW J' : 'VIEW I', half = ctx.measureText(name).width / 2 + 2 * ratio
+        // on a phone the camera stands at the edge, so keep its whole name inside the picture
+        ctx.fillText(name, Math.min(Math.max(lx, half), w - half), ly + 10 * ratio)
       })
       const INK = '#f2f5f9'
       const [xi, yi] = px(ps[0]), [xj, yj] = px(ps[1])
@@ -568,7 +570,7 @@ function WhaleFigure() {
       maths(ctx, xi - w / 70, yi - w / 60, size * 0.78, [['p', TINTS[0], '', true], ['i', TINTS[0], 'sub']], 'left')
       maths(ctx, xj + w / 110, yj + w / 28, size * 0.78, [['p', TINTS[1], '', true], ['j', TINTS[1], 'sub']], 'left')
       // the formula sits above the arrow's middle, out of the points' way
-      const mx = (xi + xj) / 2, my = Math.min(yi, yj) - h * 0.2
+      const mx = (xi + xj) / 2, my = Math.max(Math.min(yi, yj) - h * 0.2, size * 1.05 + 12 * ratio)
       tag(ctx, mx, my - size * 1.05, ratio, 'RELATIVE POSITION')
       maths(ctx, mx, my, size, [['R', INK], ['i', TINTS[0], 'sub'], [' (', INK], ['p', TINTS[1], '', true], ['j', TINTS[1], 'sub'], [' − ', INK], ['p', TINTS[0], '', true], ['i', TINTS[0], 'sub'], ['\u2009)', INK]])
       // relative rotation: a dashed arc from camera to camera, and its formula under it
@@ -579,7 +581,7 @@ function WhaleFigure() {
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(cx, cy, bx, by); ctx.stroke()
       ctx.setLineDash([])
       head(ctx, ax, ay, ax - cx, ay - cy, 8 * ratio); head(ctx, bx, by, bx - cx, by - cy, 8 * ratio)
-      const ry = (ay + by) / 4 + cy / 2
+      const ry = Math.min((ay + by) / 4 + cy / 2, h - size * 2.75)
       tag(ctx, cx, ry + size * 1.1, ratio, 'RELATIVE ROTATION')
       maths(ctx, cx, ry + size * 2.3, size, [['R', INK], ['i', TINTS[0], 'sub'], [' R', INK], ['j', TINTS[1], 'sub'], ['⊤', INK, 'sup']])
     }
@@ -635,7 +637,7 @@ function WhaleFigure() {
   return (
     <div className="page-fig">
       <p className={`${LABEL} page-note text-center`}>Move over a photo to move its patch</p>
-      <canvas ref={refs[0]} aria-label="A ball and a cube on a checkered slab between two cameras. A point seen by view i and a point seen by view j are joined by an arrow labelled R i times p j minus p i, and the two cameras by an arc labelled R i times R j transposed." className="page-main mx-auto aspect-[16/9] w-full max-w-[900px]" />
+      <canvas ref={refs[0]} aria-label="A ball and a cube on a checkered slab between two cameras. A point seen by view i and a point seen by view j are joined by an arrow labelled R i times p j minus p i, and the two cameras by an arc labelled R i times R j transposed." className="page-main mx-auto aspect-[16/9] w-full max-[640px]:aspect-[3/2] max-w-[900px]" />
       <div className="page-shots mx-auto grid w-full max-w-[900px] grid-cols-2 gap-4">
         {['View i', 'View j'].map((name, k) => (
           <figure key={name} className="flex flex-col gap-2">
