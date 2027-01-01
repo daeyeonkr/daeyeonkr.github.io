@@ -18,7 +18,7 @@
   /* photo, name and contact stay on the left while the page scrolls */
   @media (min-width: 960px) {
     .wrap { grid-template-columns: clamp(240px, calc(100vw - 1130px), 300px) minmax(0, 1fr); }
-    .side { position: sticky; top: 28px; }
+    .side { position: sticky; top: 12px; }
   }
   a:not([data-glass-host]) { color: var(--deep); text-decoration: underline dotted 1.5px; text-underline-offset: 4px; }
   a:not([data-glass-host]):hover { color: var(--pop); }
@@ -70,6 +70,19 @@
   section { margin-top: 34px; }
   .head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
   .head::after { content: ''; flex: 1; border-top: 2px dotted var(--foam); }
+  /* the sign over About: unlit lamps are the background, lit ones step across it lamp by lamp */
+  .board { --led: 5px; position: sticky; top: 12px; z-index: 20; overflow: hidden; box-shadow: 0 -24px 0 var(--paper), 0 6px 18px rgba(13, 43, 93, 0.18); padding: calc(var(--led) * 3) 0; border-radius: 22px; background: radial-gradient(circle at center, #1d3f78 0 36%, transparent 42%) 0 0 / var(--led) var(--led), #0a2149; }
+  .board .run { display: flex; width: max-content; animation: run linear infinite; will-change: transform; }
+  .board:hover .run { animation-play-state: paused; }
+  .board svg { display: block; flex: none; width: calc(var(--cols) * var(--led)); height: calc(7 * var(--led)); fill: var(--sun); }
+  .board .whale { fill: #8fc2ff; }
+  .board + section { margin-top: 28px; }
+  @keyframes run { to { transform: translateX(calc(var(--cols) * var(--led) * -1)); } }
+  @media (max-width: 620px) { .board { --led: 4px; top: 8px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .board { --led: min(4px, calc((100vw - 64px) / var(--words))); padding-inline: 16px; }
+    .board .run { animation: none; } .board svg + svg, .board .whale { display: none; }
+  }
   .about { font-size: 16px; }
   .about a:not([data-glass-host]) { font-weight: 800; }
   .stack { display: grid; gap: 12px; }

@@ -2,6 +2,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react'
 
 import { GlassButton, GlassCard, GlassLayer, type GlassOptics } from '@/components/liquid-glass'
 import { Dots } from './Dots'
+import { Board } from './Board'
 import { FIGURES } from './figures'
 
 const ME = 'Daeyeon Kim'
@@ -243,6 +244,7 @@ export default function App() {
       </aside>
 
       <main>
+      <Board text="Looking for research internships" />
       <Section title="About">
         <Card className="about">
           I am a Ph.D. student at <a href="https://cg.postech.ac.kr/">POSTECH Computer Graphics Lab</a>, advised by{' '}
