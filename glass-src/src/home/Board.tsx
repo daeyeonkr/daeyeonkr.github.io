@@ -17,8 +17,9 @@ export function Board({ text }: { text: string }) {
   x = end + GAP
   WHALE.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') whale += lamp(x + i, y) }))
   const cols = x + WHALE[0].length + GAP
+  // data-glass-skip: the sign floats over the glass cards, so they must not show it as their background
   return (
-    <div className="board" role="img" aria-label={text} style={{ '--cols': cols, '--words': end } as React.CSSProperties}>
+    <div className="board" data-glass-skip="" role="img" aria-label={text} style={{ '--cols': cols, '--words': end } as React.CSSProperties}>
       <div className="run" style={{ animationTimingFunction: `steps(${cols})`, animationDuration: `${cols / 18}s` }}>
         {[0, 1, 2].map((k) => (
           <svg key={k} viewBox={`0 0 ${cols} 7`} aria-hidden>
